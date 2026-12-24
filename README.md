@@ -2,7 +2,9 @@
 
 **A crypto portfolio tracker in one HTML file. No account, no server, nothing to install.**
 
-[**Download hodlfile.html**](https://github.com/0xShaynegit/hodlfile/releases/latest/download/hodlfile.html), double-click it, and it opens in your browser.
+### [Try it now in your browser](https://0xshaynegit.github.io/hodlfile/)
+
+Or [**download hodlfile.html**](https://github.com/0xShaynegit/hodlfile/releases/latest/download/hodlfile.html) and double-click it, to keep your own copy.
 
 ![Hodlfile showing a total of $62,622, down 7.1% in the past 7 days, with a line graph of the week](docs/total.png)
 
@@ -12,16 +14,17 @@
 
 ## Get started
 
-1. Download `hodlfile.html` and open it.
+1. [Open it online](https://0xshaynegit.github.io/hodlfile/), or download `hodlfile.html` and double-click it.
 2. Press **Skip for now** to start straight away with real prices. It works without a key, but it's slower, because CoinGecko allows about 5 requests a minute.
 3. For daily use, press **Get my free key**. It's quicker and more reliable. Always pick CoinGecko's **free Demo plan ($0)**, then paste the key into the box and press **Save key**.
-4. It starts with 1 BTC, 1 ETH, 1 XRP and 1 SOL. Type your own balances in the **Units** column. Type **0** to remove a coin.
+4. It starts with four example coins. Open **Paste a whole list** under the table to put your own in all at once, or type balances in the **Units** column. Type **0** to remove a coin.
 5. Bought more, or want a new coin? Use the form under the table. It adds to what you already have. Without a key, a new coin's price can take a minute or two to appear.
 
 ## What you get
 
 ![The holdings table, with a box to type each balance, and the form for adding a coin](docs/holdings.png)
 
+- Paste a whole list, from a note, a spreadsheet or a CSV, and check it before it's saved
 - Your total over 24 hours, 7, 30 and 90 days, and a year, as a line or candles
 - A map of your coins, sized by worth and coloured by how they moved
 - What moved your total, and how you did against Bitcoin and Ethereum
@@ -41,6 +44,7 @@ The value graphs show what **today's** units would have been worth in the past. 
 | Your coins and key | Encrypted in your own browser |
 | Your backup file | Wherever you choose to save it, encrypted with your password |
 | Sent to CoinGecko | Your key if you have one, the coins you hold and what you search for. Never how many you hold |
+| Online version | GitHub sends you the page, like any website. Your coins still stay in your browser |
 | Sent to anyone else | Nothing. The page's own rules block every other address |
 
 There is no analytics, no tracking and no sign-up.
@@ -68,7 +72,7 @@ If CoinGecko is busy and you have no key, the page shows made-up sample prices u
 ## Good to know
 
 - Use a normal window. A private window forgets everything when you close it.
-- Open it in the same browser each time, or bring your file across.
+- Open it in the same browser each time, or bring your file across. The online version and a downloaded copy keep separate lists.
 - Only open web page files you trust. In some browsers, one web page file can reach what another has saved.
 - Coins that CoinGecko doesn't list can't be added.
 

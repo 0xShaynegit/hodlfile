@@ -159,6 +159,15 @@
         </div>
         <div class="add-results" id="add-results" role="status"></div>
       </form>
+      <details class="add paste" id="paste-box">
+        <summary><h3>Paste a whole list</h3></summary>
+        <form id="paste" novalidate>
+          <p class="note">One coin on each line, with how many you have. You can also copy the cells from a spreadsheet. You check it before anything is saved.</p>
+          <label>Your list<textarea name="list" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BTC 0.05&#10;Ethereum 1&#10;1,000 XRP"></textarea></label>
+          <button type="submit">Check my list</button>
+          <div class="add-results" id="paste-results" role="status"></div>
+        </form>
+      </details>
       <form class="add file" id="file" novalidate>
         <h3>Keep a file on this computer</h3>
         <p class="file-now" id="file-now" role="status" hidden></p>
@@ -233,7 +242,7 @@
   <div class="wrap">
     <p id="usage" ></p>
     <p>Hodlfile is only a tracker to play with. It can't buy, sell or hold coins, and it isn't financial advice. Prices can be late or wrong.</p>
-    <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span></p>
+    <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span> <a href="https://github.com/0xShaynegit/hodlfile" target="_blank" rel="noreferrer">Get your own copy</a>.</p>
     <button id="key-change" type="button">Change CoinGecko key</button>
   </div>
 </footer>

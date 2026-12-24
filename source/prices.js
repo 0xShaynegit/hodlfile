@@ -237,6 +237,27 @@ export class Gecko {
     this.vault.saveJson('rates', this.rates);
   }
 
+  // Matches a pasted list all at once, 50 at a time, with the biggest coin winning. Tickers
+  // need one call. Full names need a second one.
+  async matchList(terms) {
+    const best = new Map(), low = (t) => t.toLowerCase(), size = (c) => c?.rank ?? 1e9;
+    const ask = async (list, field, spell, says) => {
+      for (let i = 0; i < list.length; i += 50) {
+        const some = list.slice(i, i + 50), words = [...new Set(some.flatMap(spell))];
+        const coins = await this.call(`/coins/markets?vs_currency=usd&per_page=250&${field}=${encodeURIComponent(words.join(','))}`);
+        for (const c of coins) {
+          const coin = { id: c.id, name: c.name, symbol: c.symbol.toUpperCase(), rank: c.market_cap_rank, image: c.image };
+          this.found.set(c.id, coin);
+          for (const t of some) if (low(t) === low(says(coin)) && (!best.has(t) || size(coin) < size(best.get(t)))) best.set(t, coin);
+        }
+      }
+    };
+    const plain = (t) => /^[A-Z0-9]{2,6}$/.test(t);
+    await ask(terms.filter((t) => !/\s/.test(t)), 'symbols', (t) => [low(t)], (c) => c.symbol);
+    await ask(terms.filter((t) => !plain(t) || !best.has(t)), 'names', (t) => [t, low(t).replace(/(^|\s)\S/g, (x) => x.toUpperCase())], (c) => c.name);
+    return best;
+  }
+
   // For the "Add a coin" form. Exact ticker or name matches first, biggest coins first.
   async search(text) {
     const q = text.trim().toLowerCase();

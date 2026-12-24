@@ -1,12 +1,12 @@
 // The part behind the page: the coin list, the CoinGecko key and the once-a-day prices.
-import { parseList, addDecimals, setUnits, appendCoin, removeCoin, cleanNumber } from './holdings.js';
+import { parseList, addDecimals, setUnits, appendCoin, removeCoin, cleanNumber, readPaste } from './holdings.js';
 import { Gecko, LIMITS } from './prices.js';
 import { Store } from './store.js';
 import { PortfolioFile } from './file.js';
 import { SAMPLES } from './samples.js';
 
 const DAY = 86400e3;
-const START = 'BTC\t1\nETH\t1\nXRP\t1\nSOL\t1'; // the samples it opens with the first time
+const START = 'BTC\t0.05\nETH\t1\nXRP\t1000\nSOL\t10'; // the examples it opens with the first time
 const START_IDS = { BTC: { id: 'bitcoin' }, ETH: { id: 'ethereum' }, XRP: { id: 'ripple' }, SOL: { id: 'solana' } };
 
 let store, gecko, file, lastRemoved = null, replaced = null; // lastRemoved lets Undo put a line back exactly where it was
@@ -86,6 +86,40 @@ export async function find(q, all) {
   return { coins: hits.map((c) => ({ ...c, have: holding(c.id)?.units ?? null })), logos: logos(hits) };
 }
 
+// A whole list pasted in, matched to coins but not saved yet.
+export async function readList(text) {
+  await ready;
+  const { items, skipped, tooMany } = readPaste(text), n = names(), rows = parseList(list()).rows, known = new Map(), coins = new Map(), missing = [];
+  for (const { name } of items) { // coins already held need no CoinGecko call
+    const id = n[name.toUpperCase()]?.id, c = gecko.markets.coins[id] ?? SAMPLES.markets.coins[id];
+    if (!c || !rows.some((r) => r.ticker === name.toUpperCase())) continue;
+    const coin = { id, name: c.name, symbol: c.symbol.toUpperCase(), rank: c.rank, image: c.image };
+    known.set(name, coin); gecko.found.set(id, coin);
+  }
+  const ask = [...new Set(items.map((i) => i.name))].filter((t) => !known.has(t));
+  if (ask.length) for (const [t, c] of await gecko.matchList(ask)) known.set(t, c);
+  for (const { name, units } of items) {
+    const c = known.get(name);
+    if (!c) { missing.push(name); continue; }
+    const had = coins.get(c.id); // the same coin twice, such as in two wallets, is added up
+    coins.set(c.id, { ...c, units: had ? addDecimals(had.units, units) : units, have: holding(c.id)?.units ?? null });
+  }
+  return { coins: [...coins.values()], missing, skipped, tooMany, examples: list() === START, logos: logos([...coins.values()]) };
+}
+// Puts a coin in the list, on top of what is already there.
+function put(text, n, coin, units) {
+  const rows = parseList(text).rows, have = rows.find((r) => n[r.ticker]?.id === coin.id);
+  if (have) {
+    const total = addDecimals(have.units, units);
+    return { text: setUnits(text, { line: have.line, ticker: have.ticker, expected: have.units, units: total }), ticker: have.ticker, line: have.line, units: total, before: have.units };
+  }
+  const free = /^[^\s#,]{1,15}$/.test(coin.symbol) && !rows.some((r) => r.ticker === coin.symbol);
+  const ticker = free ? coin.symbol : coin.id.toUpperCase(); // two coins with one ticker: the second uses its full id
+  n[ticker] = { id: coin.id };
+  const next = appendCoin(text, { ticker, units });
+  return { text: next, ticker, line: parseList(next).rows.at(-1).line, units, before: null };
+}
+
 const edit = (job) => async (body) => {
   await ready;
   const out = await store.turn('edit', () => job(body));
@@ -145,20 +179,24 @@ export const actions = {
     return {};
   }),
   add: edit(({ id, amount }) => {
-    const coin = gecko.found.get(id), units = cleanNumber(amount), text = list(), have = holding(id);
+    const coin = gecko.found.get(id), units = cleanNumber(amount), n = names();
     if (!coin) return { error: 'Search for the coin again, then pick it.' };
     if (!units || !(Number(units) > 0)) return { error: 'Type how many, like 12.5.' };
-    if (have) { // bought more: add it to the line that is already there
-      const total = addDecimals(have.units, units);
-      store.write('coins', setUnits(text, { line: have.line, ticker: have.ticker, expected: have.units, units: total }));
-      return { ticker: have.ticker, name: coin.name, line: have.line, units: total, before: have.units };
-    }
-    const taken = new Set(parseList(text).rows.map((r) => r.ticker));
-    const ticker = /^[^\s#,]{1,15}$/.test(coin.symbol) && !taken.has(coin.symbol) ? coin.symbol : id.toUpperCase(); // two coins with one ticker: the second uses its full id
-    const next = appendCoin(text, { ticker, units });
-    store.saveJson('names', { ...names(), [ticker]: { id } });
-    store.write('coins', next);
-    return { ticker, name: coin.name, line: parseList(next).rows.at(-1).line, units, before: null };
+    const { text, ...done } = put(list(), n, coin, units);
+    store.saveJson('names', n);
+    store.write('coins', text);
+    return { ...done, name: coin.name };
+  }),
+  // A checked list: [{ id, units }], on top of the coins already there or instead of them.
+  many: edit(({ items, replace }) => {
+    if (!items.length || !items.every((i) => gecko.found.has(i.id) && Number(i.units) > 0)) return { error: 'Check the list again first.' };
+    replaced = { coins: list(), names: names(), key: store.text('key') ?? '' };
+    let text = replace ? '' : list();
+    const n = replace ? {} : names();
+    for (const { id, units } of items) ({ text } = put(text, n, gecko.found.get(id), units));
+    store.saveJson('names', n);
+    store.write('coins', text);
+    return { count: items.length, total: parseList(text).rows.length };
   }),
   remove: edit(({ line, ticker, expected }) => { // Undo, straight after adding
     const next = removeCoin(list(), { line, ticker, expected });

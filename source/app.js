@@ -1,7 +1,7 @@
 import { RANGES, rangeOf, needsDaily, summarise, risk, warnings, coinPrices, converter, timeAxis, yearlySwing, pastYear, together } from './math.js';
 import { h, lineChart, candleChart, toCandles, figures, holdingsMap, moverBars, swingChart, sparkline, logo, addLogos, heat, hideTip } from './charts.js';
 import { dayGrid, monthBars, monthName, mixChart, peakBars, togetherGrid } from './more.js';
-import { portfolio, find, actions, files } from './engine.js';
+import { portfolio, find, readList, actions, files } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
 const CURRENCIES = { usd: { label: 'USD', sign: '$' }, eur: { label: 'EUR', sign: '€' }, gbp: { label: 'GBP', sign: '£' }, btc: { label: 'BTC', sign: '' } };
@@ -473,6 +473,48 @@ whatIf.elements.price.addEventListener('input', (e) => {
   whatIfAnswer();
 });
 whatIf.addEventListener('submit', (e) => e.preventDefault());
+
+// ---------- paste a whole list ----------
+const pasteForm = $('paste'), pasted = $('paste-results');
+const names = (list) => list.slice(0, 8).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '');
+pasteForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const box = pasteForm.elements.list, button = pasteForm.querySelector('[type=submit]'), tell = (text) => pasted.replaceChildren(h('p', {}, text));
+  if (!box.value.trim()) { tell('Paste your list in the box first.'); return box.focus(); }
+  button.disabled = true;
+  tell(state.data?.trying ? 'Checking. Without a key this can take up to a minute.' : 'Checking...');
+  try { drawPasted(await readList(box.value)); } catch (err) { tell(err.message); } finally { button.disabled = false; }
+});
+function drawPasted({ coins, missing, skipped, tooMany, examples, logos }) {
+  addLogos(logos);
+  const notes = [
+    missing.length && `Not found on CoinGecko: ${names(missing)}. Check the spelling, or look for them with the form above.`,
+    skipped.length && `No coin and amount found in: ${names(skipped)}.`,
+    tooMany && 'Only the first 200 coins are shown. Paste the rest afterwards.',
+  ].filter(Boolean).map((t) => h('p', { class: 'left-out' }, t));
+  if (!coins.length) return pasted.replaceChildren(...notes);
+  const rows = coins.map((c) => {
+    const tick = h('input', { type: 'checkbox', checked: '' });
+    return { c, tick, row: h('label', { class: 'pasted' }, tick, logo({ coinKey: c.id, ticker: c.symbol }, 36), h('span', {}, h('b', {}, c.name), h('small', {}, c.have ? `${c.symbol}. You have ${commas(c.have)} now.` : c.symbol)), h('b', { class: 'pasted-units' }, commas(c.units))) };
+  });
+  const go = (label, replace, main) => h('button', { type: 'button', class: main ? 'big' : 'ghost', onclick: () => saveList(rows.filter((r) => r.tick.checked).map(({ c }) => ({ id: c.id, units: c.units })), replace) }, label);
+  // The first time, the coins on the page are only examples, so a real list takes their place.
+  const buttons = examples ? [go('Use this list', true, true), go('Add it to the example coins', false)] : [go('Add these to my coins', false, true), go('Replace all my coins with these', true)];
+  pasted.replaceChildren(h('p', {}, `${coinCount(coins.length)} found. Untick any that are wrong.`), h('div', { class: 'pasted-list' }, rows.map((r) => r.row)), ...notes, h('div', { class: 'file-do' }, buttons));
+}
+async function saveList(items, replace) {
+  if (!items.length) return toast('Tick at least one coin first.');
+  pasted.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  const done = await act('many', { items, replace });
+  if (done.error) return pasted.replaceChildren(h('p', {}, done.error));
+  pasteForm.reset();
+  pasted.replaceChildren(h('p', {}, 'Saved. Getting the prices...'));
+  await load();
+  pasted.replaceChildren();
+  $('paste-box').open = false;
+  $('holdings').scrollIntoView({ block: 'start' });
+  toast(replace ? `Your list now has ${coinCount(done.total)}.` : `${coinCount(done.count)} added. You have ${done.total} now.`, { label: 'Undo', run: async () => { await files.undo(); await load(); toast('Your coins are back to how they were.'); } });
+}
 
 // ---------- the file on this computer ----------
 const fileForm = $('file'), unlock = $('unlock-file');

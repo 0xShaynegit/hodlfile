@@ -249,6 +249,17 @@ h3 { font: 700 22px/1.25 var(--body); }
 .no-key.empty :is(#holdings, .controls), .no-key #key-change { display: none; }
 .empty .controls .wrap { justify-content: flex-end; }
 
+/* ---------- a pasted list ---------- */
+.paste summary { cursor: pointer; font-size: 20px; padding-block: 10px; margin-block: -10px; } .paste summary h3 { display: inline; } .paste summary::marker { color: var(--soft); }
+.paste .note { margin-top: 10px; } .paste form > label { margin-top: 18px; } .paste form > [type=submit] { margin-top: 14px; }
+.paste textarea { width: 100%; min-height: 180px; border: 1.5px solid var(--soft); border-radius: 6px; background: var(--field); color: inherit; padding: 12px 14px; font: 500 18px/1.5 var(--body); resize: vertical; }
+.paste textarea::placeholder { color: var(--soft); font-weight: 400; }
+.pasted-list { margin-top: 12px; max-height: 460px; overflow-y: auto; border-block: 1.5px solid var(--rule); }
+.add .pasted { display: grid; grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 60px; padding: 8px 12px; background: var(--paper); cursor: pointer; }
+.pasted + .pasted { border-top: 1px solid var(--rule); } .add .pasted input { width: 22px; min-height: 22px; padding: 0; accent-color: #ffd404; }
+.pasted b { display: block; font-size: 18px; line-height: 1.25; } .pasted small { font-size: 16px; color: var(--soft); } .pasted-units { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.paste .left-out { font-weight: 500; font-size: 17px; overflow-wrap: anywhere; } .paste .file-do .big { min-height: 50px; }
+
 /* ---------- the file on this computer ---------- */
 .file-now { margin-top: 12px; font-size: 20px; overflow-wrap: anywhere; } .file .note { margin-top: 10px; }
 .file-do { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .file-do .ghost { min-height: 50px; padding-inline: 20px; border-color: var(--soft); } .file-do button { font-size: 17px; }

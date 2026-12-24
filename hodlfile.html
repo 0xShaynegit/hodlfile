@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Hodlfile</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a5l6+pyyJdHhT7IE/916J7knc7h3lfa234wSRpGtnEc=' 'sha256-Qp08OAj+e7UaoslAgpi+Cmh5m+JwKIchxMK3xqI2gMM='; style-src 'unsafe-inline'; font-src data:; img-src data: https://*.coingecko.com; connect-src https://api.coingecko.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a5l6+pyyJdHhT7IE/916J7knc7h3lfa234wSRpGtnEc=' 'sha256-h22jebI7UQre+ykuz6RFhH0t3uoLkiQmp7BXoCvl37A='; style-src 'unsafe-inline'; font-src data:; img-src data: https://*.coingecko.com; connect-src https://api.coingecko.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzEyMTIwZiIvPjxwYXRoIGQ9Ik00IDIxbDctNiA1IDQgMTEtMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZDQwMCIgc3Ryb2tlLXdpZHRoPSIzLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPgo=" type="image/svg+xml">
 <script>// Runs before the page draws, so the saved light or dark choice never flashes.
 document.documentElement.dataset.theme = localStorage.getItem('portfolio-theme')
@@ -264,6 +264,17 @@ h3 { font: 700 22px/1.25 var(--body); }
 .no-key.empty :is(#holdings, .controls), .no-key #key-change { display: none; }
 .empty .controls .wrap { justify-content: flex-end; }
 
+/* ---------- a pasted list ---------- */
+.paste summary { cursor: pointer; font-size: 20px; padding-block: 10px; margin-block: -10px; } .paste summary h3 { display: inline; } .paste summary::marker { color: var(--soft); }
+.paste .note { margin-top: 10px; } .paste form > label { margin-top: 18px; } .paste form > [type=submit] { margin-top: 14px; }
+.paste textarea { width: 100%; min-height: 180px; border: 1.5px solid var(--soft); border-radius: 6px; background: var(--field); color: inherit; padding: 12px 14px; font: 500 18px/1.5 var(--body); resize: vertical; }
+.paste textarea::placeholder { color: var(--soft); font-weight: 400; }
+.pasted-list { margin-top: 12px; max-height: 460px; overflow-y: auto; border-block: 1.5px solid var(--rule); }
+.add .pasted { display: grid; grid-template-columns: 24px 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 60px; padding: 8px 12px; background: var(--paper); cursor: pointer; }
+.pasted + .pasted { border-top: 1px solid var(--rule); } .add .pasted input { width: 22px; min-height: 22px; padding: 0; accent-color: #ffd404; }
+.pasted b { display: block; font-size: 18px; line-height: 1.25; } .pasted small { font-size: 16px; color: var(--soft); } .pasted-units { text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.paste .left-out { font-weight: 500; font-size: 17px; overflow-wrap: anywhere; } .paste .file-do .big { min-height: 50px; }
+
 /* ---------- the file on this computer ---------- */
 .file-now { margin-top: 12px; font-size: 20px; overflow-wrap: anywhere; } .file .note { margin-top: 10px; }
 .file-do { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; } .file-do .ghost { min-height: 50px; padding-inline: 20px; border-color: var(--soft); } .file-do button { font-size: 17px; }
@@ -511,6 +522,15 @@ dialog[open] ~ .tip { z-index: 60; }
         </div>
         <div class="add-results" id="add-results" role="status"></div>
       </form>
+      <details class="add paste" id="paste-box">
+        <summary><h3>Paste a whole list</h3></summary>
+        <form id="paste" novalidate>
+          <p class="note">One coin on each line, with how many you have. You can also copy the cells from a spreadsheet. You check it before anything is saved.</p>
+          <label>Your list<textarea name="list" rows="7" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="BTC 0.05&#10;Ethereum 1&#10;1,000 XRP"></textarea></label>
+          <button type="submit">Check my list</button>
+          <div class="add-results" id="paste-results" role="status"></div>
+        </form>
+      </details>
       <form class="add file" id="file" novalidate>
         <h3>Keep a file on this computer</h3>
         <p class="file-now" id="file-now" role="status" hidden></p>
@@ -585,7 +605,7 @@ dialog[open] ~ .tip { z-index: 60; }
   <div class="wrap">
     <p id="usage" ></p>
     <p>Hodlfile is only a tracker to play with. It can't buy, sell or hold coins, and it isn't financial advice. Prices can be late or wrong.</p>
-    <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span></p>
+    <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span> <a href="https://github.com/0xShaynegit/hodlfile" target="_blank" rel="noreferrer">Get your own copy</a>.</p>
     <button id="key-change" type="button">Change CoinGecko key</button>
   </div>
 </footer>
@@ -1394,7 +1414,71 @@ function removeCoin(text, { line, ticker, expected }) {
   return parts.join('');
 }
 
-return { cleanNumber, parseList, addDecimals, withCommas, setUnits, appendCoin, removeCoin };
+// ---------- a pasted list ----------
+// Reads "BTC 0.5", "0.5 BTC", "Bitcoin (BTC): 0.5", cells copied from a spreadsheet, and
+// CSV with or without headings. Everything found is shown for checking before it is saved.
+const MOST = 200;
+function amountOf(raw) {
+  let s = String(raw).replace(/[\s_'\u2019]/g, '');
+  if (/^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(s)) s = s.replace(/,/g, ''); // 1,000.5
+  else if (/^[1-9]\d{0,2}(\.\d{3})+,\d+$/.test(s) || /^[1-9]\d{0,2}(\.\d{3}){2,}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); // 1.000,5
+  else if (/^\d+,\d+$/.test(s)) s = s.replace(',', '.'); // 0,5
+  else if (/^\d+(\.\d+)?e[+-]?\d+$/i.test(s)) s = Number(s) < 1e21 ? Number(s).toFixed(18) : '';
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(s) || !(Number(s) > 0)) return null;
+  const [whole, frac = ''] = s.split('.'), end = frac.replace(/0+$/, '');
+  return (whole.replace(/^0+(?=\d)/, '') || '0') + (end && `.${end}`);
+}
+function cellsOf(line) {
+  if (line.includes('\t')) return line.split('\t').map((c) => c.trim());
+  if (line.includes(';')) return line.split(';').map((c) => c.trim().replace(/^"|"$/g, ''));
+  if (!/[a-z)"],(?!\s)|,["a-z]/i.test(line)) return null; // a plain sentence, not a table
+  return [...line.matchAll(/(?:^|,)\s*(?:"((?:[^"]|"")*)"|([^,]*))/g)].map((m) => (m[1] ?? m[2]).replace(/""/g, '"').trim());
+}
+const HEAD_UNITS = [/^(units?|amount|quantity|qty|balance|holdings?)$/i, /units|quantity|qty|balance|holding|amount/i];
+const HEAD_NAME = [/^(symbol|ticker)$/i, /symbol|ticker/i, /^(coin|asset|token|currency|name|crypto)$/i, /coin|asset|token|currency|name/i];
+const column = (cells, wants) => { for (const w of wants) { const i = cells.findIndex((c) => w.test(c)); if (i >= 0) return i; } return -1; };
+const isTicker = (t) => /^[A-Z0-9]{2,10}$/.test(t) && /[A-Z]/.test(t);
+const pickName = (texts) => { // "Bitcoin (BTC)" and "Bitcoin | BTC" are both BTC
+  const all = texts.join(' '), inside = /\(([A-Za-z0-9.$-]{2,15})\)/.exec(all);
+  if (inside) return inside[1];
+  const words = all.split(/\s+/).filter(isTicker);
+  return (words.length === 1 ? words[0] : texts[0]).replace(/^\$/, '').trim();
+};
+function readPaste(text) {
+  const items = [], skipped = [];
+  let cols = null, first = true;
+  for (const raw of text.replace(/^\uFEFF/, '').split(/\r\n|\n|\r/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    const cells = cellsOf(raw.replace(/\s+$/, ''));
+    if (first && cells?.length > 1 && !cells.some(amountOf)) {
+      const u = column(cells, HEAD_UNITS), n = column(cells, HEAD_NAME);
+      if (u >= 0 && n >= 0 && u !== n) { cols = { u, n }; first = false; continue; }
+    }
+    first = false;
+    let name = '', units = null;
+    if (cells && cols) { name = pickName([cells[cols.n] ?? '']); units = amountOf(cells[cols.u] ?? ''); }
+    else if (cells?.length > 1) {
+      const at = cells.findIndex((c) => /[a-z]/i.test(c) && !amountOf(c)), rest = cells.slice(at + 1), whole = rest.join(',');
+      const thousands = !raw.includes('\t') && !raw.includes('"') && !raw.includes(';') && /^[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(whole);
+      if (at >= 0) name = pickName(cells.filter((c) => /[a-z]/i.test(c) && !amountOf(c)));
+      units = thousands ? amountOf(whole) : amountOf(rest.find(amountOf) ?? cells.slice(0, Math.max(at, 0)).findLast(amountOf) ?? '');
+    } else {
+      const plain = line.replace(/(\d)\s?x(?=\s)/gi, '$1 '), found = [...plain.matchAll(/(?<![\w.,$\u20ac\u00a3])(?:\d[\d.,]*\d|\d|\.\d+)(?:e[+-]?\d+)?(?![\w%]|[.,]\d)/gi)];
+      const letters = plain.search(/[a-z]/i), use = found.find((m) => m.index > letters) ?? found.at(-1);
+      if (use) {
+        units = amountOf(use[0]);
+        const words = use.index > letters ? plain.slice(0, use.index) + (found.length === 1 ? plain.slice(use.index + use[0].length) : '') : plain.slice(use.index + use[0].length);
+        name = pickName([words.replace(/[:=|*\u2022,"]+|(^|\s)[-\u2013\u2014]+(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()]);
+      }
+    }
+    if (units && /[a-z]/i.test(name) && name.length <= 40) items.push({ name, units });
+    else skipped.push(line.slice(0, 40));
+  }
+  return { items: items.slice(0, MOST), skipped, tooMany: items.length > MOST };
+}
+
+return { cleanNumber, parseList, addDecimals, withCommas, setUnits, appendCoin, removeCoin, amountOf, readPaste };
 })();
 // prices
 const in_prices = (() => {
@@ -1637,6 +1721,27 @@ class Gecko {
     this.vault.saveJson('rates', this.rates);
   }
 
+  // Matches a pasted list all at once, 50 at a time, with the biggest coin winning. Tickers
+  // need one call. Full names need a second one.
+  async matchList(terms) {
+    const best = new Map(), low = (t) => t.toLowerCase(), size = (c) => c?.rank ?? 1e9;
+    const ask = async (list, field, spell, says) => {
+      for (let i = 0; i < list.length; i += 50) {
+        const some = list.slice(i, i + 50), words = [...new Set(some.flatMap(spell))];
+        const coins = await this.call(`/coins/markets?vs_currency=usd&per_page=250&${field}=${encodeURIComponent(words.join(','))}`);
+        for (const c of coins) {
+          const coin = { id: c.id, name: c.name, symbol: c.symbol.toUpperCase(), rank: c.market_cap_rank, image: c.image };
+          this.found.set(c.id, coin);
+          for (const t of some) if (low(t) === low(says(coin)) && (!best.has(t) || size(coin) < size(best.get(t)))) best.set(t, coin);
+        }
+      }
+    };
+    const plain = (t) => /^[A-Z0-9]{2,6}$/.test(t);
+    await ask(terms.filter((t) => !/\s/.test(t)), 'symbols', (t) => [low(t)], (c) => c.symbol);
+    await ask(terms.filter((t) => !plain(t) || !best.has(t)), 'names', (t) => [t, low(t).replace(/(^|\s)\S/g, (x) => x.toUpperCase())], (c) => c.name);
+    return best;
+  }
+
   // For the "Add a coin" form. Exact ticker or name matches first, biggest coins first.
   async search(text) {
     const q = text.trim().toLowerCase();
@@ -1866,14 +1971,14 @@ return { PortfolioFile };
 // engine
 const in_engine = (() => {
 // The part behind the page: the coin list, the CoinGecko key and the once-a-day prices.
-const { parseList, addDecimals, setUnits, appendCoin, removeCoin, cleanNumber } = in_holdings;
+const { parseList, addDecimals, setUnits, appendCoin, removeCoin, cleanNumber, readPaste } = in_holdings;
 const { Gecko, LIMITS } = in_prices;
 const { Store } = in_store;
 const { PortfolioFile } = in_file;
 const { SAMPLES } = in_samples;
 
 const DAY = 86400e3;
-const START = 'BTC\t1\nETH\t1\nXRP\t1\nSOL\t1'; // the samples it opens with the first time
+const START = 'BTC\t0.05\nETH\t1\nXRP\t1000\nSOL\t10'; // the examples it opens with the first time
 const START_IDS = { BTC: { id: 'bitcoin' }, ETH: { id: 'ethereum' }, XRP: { id: 'ripple' }, SOL: { id: 'solana' } };
 
 let store, gecko, file, lastRemoved = null, replaced = null; // lastRemoved lets Undo put a line back exactly where it was
@@ -1953,6 +2058,40 @@ async function find(q, all) {
   return { coins: hits.map((c) => ({ ...c, have: holding(c.id)?.units ?? null })), logos: logos(hits) };
 }
 
+// A whole list pasted in, matched to coins but not saved yet.
+async function readList(text) {
+  await ready;
+  const { items, skipped, tooMany } = readPaste(text), n = names(), rows = parseList(list()).rows, known = new Map(), coins = new Map(), missing = [];
+  for (const { name } of items) { // coins already held need no CoinGecko call
+    const id = n[name.toUpperCase()]?.id, c = gecko.markets.coins[id] ?? SAMPLES.markets.coins[id];
+    if (!c || !rows.some((r) => r.ticker === name.toUpperCase())) continue;
+    const coin = { id, name: c.name, symbol: c.symbol.toUpperCase(), rank: c.rank, image: c.image };
+    known.set(name, coin); gecko.found.set(id, coin);
+  }
+  const ask = [...new Set(items.map((i) => i.name))].filter((t) => !known.has(t));
+  if (ask.length) for (const [t, c] of await gecko.matchList(ask)) known.set(t, c);
+  for (const { name, units } of items) {
+    const c = known.get(name);
+    if (!c) { missing.push(name); continue; }
+    const had = coins.get(c.id); // the same coin twice, such as in two wallets, is added up
+    coins.set(c.id, { ...c, units: had ? addDecimals(had.units, units) : units, have: holding(c.id)?.units ?? null });
+  }
+  return { coins: [...coins.values()], missing, skipped, tooMany, examples: list() === START, logos: logos([...coins.values()]) };
+}
+// Puts a coin in the list, on top of what is already there.
+function put(text, n, coin, units) {
+  const rows = parseList(text).rows, have = rows.find((r) => n[r.ticker]?.id === coin.id);
+  if (have) {
+    const total = addDecimals(have.units, units);
+    return { text: setUnits(text, { line: have.line, ticker: have.ticker, expected: have.units, units: total }), ticker: have.ticker, line: have.line, units: total, before: have.units };
+  }
+  const free = /^[^\s#,]{1,15}$/.test(coin.symbol) && !rows.some((r) => r.ticker === coin.symbol);
+  const ticker = free ? coin.symbol : coin.id.toUpperCase(); // two coins with one ticker: the second uses its full id
+  n[ticker] = { id: coin.id };
+  const next = appendCoin(text, { ticker, units });
+  return { text: next, ticker, line: parseList(next).rows.at(-1).line, units, before: null };
+}
+
 const edit = (job) => async (body) => {
   await ready;
   const out = await store.turn('edit', () => job(body));
@@ -2012,20 +2151,24 @@ const actions = {
     return {};
   }),
   add: edit(({ id, amount }) => {
-    const coin = gecko.found.get(id), units = cleanNumber(amount), text = list(), have = holding(id);
+    const coin = gecko.found.get(id), units = cleanNumber(amount), n = names();
     if (!coin) return { error: 'Search for the coin again, then pick it.' };
     if (!units || !(Number(units) > 0)) return { error: 'Type how many, like 12.5.' };
-    if (have) { // bought more: add it to the line that is already there
-      const total = addDecimals(have.units, units);
-      store.write('coins', setUnits(text, { line: have.line, ticker: have.ticker, expected: have.units, units: total }));
-      return { ticker: have.ticker, name: coin.name, line: have.line, units: total, before: have.units };
-    }
-    const taken = new Set(parseList(text).rows.map((r) => r.ticker));
-    const ticker = /^[^\s#,]{1,15}$/.test(coin.symbol) && !taken.has(coin.symbol) ? coin.symbol : id.toUpperCase(); // two coins with one ticker: the second uses its full id
-    const next = appendCoin(text, { ticker, units });
-    store.saveJson('names', { ...names(), [ticker]: { id } });
-    store.write('coins', next);
-    return { ticker, name: coin.name, line: parseList(next).rows.at(-1).line, units, before: null };
+    const { text, ...done } = put(list(), n, coin, units);
+    store.saveJson('names', n);
+    store.write('coins', text);
+    return { ...done, name: coin.name };
+  }),
+  // A checked list: [{ id, units }], on top of the coins already there or instead of them.
+  many: edit(({ items, replace }) => {
+    if (!items.length || !items.every((i) => gecko.found.has(i.id) && Number(i.units) > 0)) return { error: 'Check the list again first.' };
+    replaced = { coins: list(), names: names(), key: store.text('key') ?? '' };
+    let text = replace ? '' : list();
+    const n = replace ? {} : names();
+    for (const { id, units } of items) ({ text } = put(text, n, gecko.found.get(id), units));
+    store.saveJson('names', n);
+    store.write('coins', text);
+    return { count: items.length, total: parseList(text).rows.length };
   }),
   remove: edit(({ line, ticker, expected }) => { // Undo, straight after adding
     const next = removeCoin(list(), { line, ticker, expected });
@@ -2047,14 +2190,14 @@ const actions = {
   },
 };
 
-return { portfolio, find, files, actions };
+return { portfolio, find, readList, files, actions };
 })();
 // app
 const in_app = (() => {
 const { RANGES, rangeOf, needsDaily, summarise, risk, warnings, coinPrices, converter, timeAxis, yearlySwing, pastYear, together } = in_math;
 const { h, lineChart, candleChart, toCandles, figures, holdingsMap, moverBars, swingChart, sparkline, logo, addLogos, heat, hideTip } = in_charts;
 const { dayGrid, monthBars, monthName, mixChart, peakBars, togetherGrid } = in_more;
-const { portfolio, find, actions, files } = in_engine;
+const { portfolio, find, readList, actions, files } = in_engine;
 
 const $ = (id) => document.getElementById(id);
 const CURRENCIES = { usd: { label: 'USD', sign: '$' }, eur: { label: 'EUR', sign: '€' }, gbp: { label: 'GBP', sign: '£' }, btc: { label: 'BTC', sign: '' } };
@@ -2526,6 +2669,48 @@ whatIf.elements.price.addEventListener('input', (e) => {
   whatIfAnswer();
 });
 whatIf.addEventListener('submit', (e) => e.preventDefault());
+
+// ---------- paste a whole list ----------
+const pasteForm = $('paste'), pasted = $('paste-results');
+const names = (list) => list.slice(0, 8).join(', ') + (list.length > 8 ? ` and ${list.length - 8} more` : '');
+pasteForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const box = pasteForm.elements.list, button = pasteForm.querySelector('[type=submit]'), tell = (text) => pasted.replaceChildren(h('p', {}, text));
+  if (!box.value.trim()) { tell('Paste your list in the box first.'); return box.focus(); }
+  button.disabled = true;
+  tell(state.data?.trying ? 'Checking. Without a key this can take up to a minute.' : 'Checking...');
+  try { drawPasted(await readList(box.value)); } catch (err) { tell(err.message); } finally { button.disabled = false; }
+});
+function drawPasted({ coins, missing, skipped, tooMany, examples, logos }) {
+  addLogos(logos);
+  const notes = [
+    missing.length && `Not found on CoinGecko: ${names(missing)}. Check the spelling, or look for them with the form above.`,
+    skipped.length && `No coin and amount found in: ${names(skipped)}.`,
+    tooMany && 'Only the first 200 coins are shown. Paste the rest afterwards.',
+  ].filter(Boolean).map((t) => h('p', { class: 'left-out' }, t));
+  if (!coins.length) return pasted.replaceChildren(...notes);
+  const rows = coins.map((c) => {
+    const tick = h('input', { type: 'checkbox', checked: '' });
+    return { c, tick, row: h('label', { class: 'pasted' }, tick, logo({ coinKey: c.id, ticker: c.symbol }, 36), h('span', {}, h('b', {}, c.name), h('small', {}, c.have ? `${c.symbol}. You have ${commas(c.have)} now.` : c.symbol)), h('b', { class: 'pasted-units' }, commas(c.units))) };
+  });
+  const go = (label, replace, main) => h('button', { type: 'button', class: main ? 'big' : 'ghost', onclick: () => saveList(rows.filter((r) => r.tick.checked).map(({ c }) => ({ id: c.id, units: c.units })), replace) }, label);
+  // The first time, the coins on the page are only examples, so a real list takes their place.
+  const buttons = examples ? [go('Use this list', true, true), go('Add it to the example coins', false)] : [go('Add these to my coins', false, true), go('Replace all my coins with these', true)];
+  pasted.replaceChildren(h('p', {}, `${coinCount(coins.length)} found. Untick any that are wrong.`), h('div', { class: 'pasted-list' }, rows.map((r) => r.row)), ...notes, h('div', { class: 'file-do' }, buttons));
+}
+async function saveList(items, replace) {
+  if (!items.length) return toast('Tick at least one coin first.');
+  pasted.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  const done = await act('many', { items, replace });
+  if (done.error) return pasted.replaceChildren(h('p', {}, done.error));
+  pasteForm.reset();
+  pasted.replaceChildren(h('p', {}, 'Saved. Getting the prices...'));
+  await load();
+  pasted.replaceChildren();
+  $('paste-box').open = false;
+  $('holdings').scrollIntoView({ block: 'start' });
+  toast(replace ? `Your list now has ${coinCount(done.total)}.` : `${coinCount(done.count)} added. You have ${done.total} now.`, { label: 'Undo', run: async () => { await files.undo(); await load(); toast('Your coins are back to how they were.'); } });
+}
 
 // ---------- the file on this computer ----------
 const fileForm = $('file'), unlock = $('unlock-file');
