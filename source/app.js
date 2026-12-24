@@ -1,15 +1,21 @@
 import { RANGES, rangeOf, needsDaily, summarise, risk, warnings, coinPrices, converter, timeAxis, yearlySwing, pastYear, together } from './math.js';
 import { h, lineChart, candleChart, toCandles, figures, holdingsMap, moverBars, swingChart, sparkline, logo, addLogos, heat, hideTip } from './charts.js';
 import { dayGrid, monthBars, monthName, mixChart, peakBars, togetherGrid } from './more.js';
+import { amountOf } from './holdings.js';
 import { portfolio, find, readList, actions, files } from './engine.js';
 
 const $ = (id) => document.getElementById(id);
-const CURRENCIES = { usd: { label: 'USD', sign: '$' }, eur: { label: 'EUR', sign: '€' }, gbp: { label: 'GBP', sign: '£' }, btc: { label: 'BTC', sign: '' } };
+const FIRST = ['usd', 'eur', 'gbp', 'btc']; // at the top of the currency list
+const signs = {};
+const currency = (code) => signs[code] ??= code === 'btc' ? { sign: '', digits: 4 } : (() => { // its sign, and the digits people write after the point
+  const f = new Intl.NumberFormat('en-US', { style: 'currency', currency: code }), sign = f.formatToParts(1).find((p) => p.type === 'currency').value;
+  return { sign: /[a-z]$/i.test(sign) ? `${sign}\u00a0` : sign, digits: Math.min(2, f.resolvedOptions().maximumFractionDigits) };
+})();
 const saved = (key, allowed, fallback) => (allowed.includes(localStorage.getItem(`portfolio-${key}`)) ? localStorage.getItem(`portfolio-${key}`) : fallback);
 const state = {
   data: null,
   range: saved('range', RANGES.map((r) => r.key), '7d'),
-  currency: saved('currency', Object.keys(CURRENCIES), 'usd'),
+  currency: 'usd', wanted: localStorage.getItem('portfolio-currency') ?? 'usd', // the wanted one is used once its rate is here
   style: saved('style', ['line', 'candles'], 'line'),
   sort: { by: 'value', dir: -1 },
   shown: 0,
@@ -19,14 +25,16 @@ const coinCount = (n) => `${n} ${n === 1 ? 'coin' : 'coins'}`;
 
 // ---------- numbers ----------
 const num = (v, o) => new Intl.NumberFormat('en-US', o).format(v);
-const wrapSign = (v, text) => `${v < 0 ? '-' : ''}${CURRENCIES[state.currency].sign}${text}${state.currency === 'btc' ? ' BTC' : ''}`;
+const wrapSign = (v, text) => `${v < 0 ? '-' : ''}${currency(state.currency).sign}${text}${state.currency === 'btc' ? ' BTC' : ''}`;
 function money(v) {
   const a = Math.abs(v);
   if (state.currency === 'btc') return wrapSign(v, a === 0 ? '0' : a >= 0.0001 ? num(a, { minimumFractionDigits: 4, maximumFractionDigits: 4 }) : num(a, { maximumSignificantDigits: 2 }));
-  if (a > 0 && a < 0.01) return `${v < 0 ? '-' : ''}under ${CURRENCIES[state.currency].sign}0.01`;
-  return wrapSign(v, num(a, a >= 10000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+  const { sign, digits } = currency(state.currency), least = 10 ** -digits;
+  if (a > 0 && a < least) return `${v < 0 ? '-' : ''}under ${sign}${least}`;
+  return wrapSign(v, num(a, a >= 10000 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: digits, maximumFractionDigits: digits }));
 }
-const bare = (text) => text.replace(' BTC', ''); // for tight spaces, the lit currency button says which it is
+const bare = (text) => text.replace(' BTC', '').replace(/^([+-]?)[A-Z]{3}\u00a0/, '$1'); // for tight spaces, the currency box says which it is
+const tight = (v, plus = '') => { const text = bare(money(v)); return (v > 0 ? plus : '') + (text.length > 10 ? bare(wrapSign(v, num(Math.abs(v), { notation: 'compact', maximumSignificantDigits: 4 }))) : text); };
 const signed = (v) => (v > 0 ? '+' : '') + money(v);
 const axisMoney = (v) => (state.currency === 'btc' ? `${num(v, { maximumSignificantDigits: 3 })}` : wrapSign(v, num(Math.abs(v), Math.abs(v) >= 10000 ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumSignificantDigits: 4 })));
 const price = (v) => wrapSign(v, v >= 1000 ? num(v, { maximumFractionDigits: 0 }) : v >= 1 ? num(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : num(v, { minimumSignificantDigits: 1, maximumSignificantDigits: 4, maximumFractionDigits: 20 }));
@@ -97,14 +105,14 @@ function render() {
   if (noKey && !trying) data.error = ''; // the box above says what to do
   if (data?.pricesAt && !data.rows.length) { notice(data.error); document.title = 'Hodlfile'; return; }
   if (!data?.pricesAt) { notice(noKey ? '' : data?.error || 'No prices yet.'); return; }
-  const rated = (key) => key === 'btc' || !!data.rates[key];
-  if (!rated(state.currency)) state.currency = 'usd'; // never show one currency's sign on another's numbers
+  state.currency = state.wanted === 'btc' || data.rates[state.wanted] ? state.wanted : 'usd'; // never show one currency's sign on another's numbers
+  drawCurrencies(data.rates);
   const sum = state.sum = summarise(data, state.range, state.currency);
-  const waiting = needsDaily(sum.range) && data.rows.some((r) => r.coin && !data.coins[r.coin].daily);
+  const waiting = needsDaily(sum.range) && lacksYear(data);
   notice(data.error || (data.history.running && data.history.done < data.history.total ? `Loading a year of past prices, coin ${data.history.done + 1} of ${data.history.total}. This happens once per coin.` : ''));
   document.body.classList.toggle('partial', waiting && data.history.running);
 
-  mark('ranges', state.range); mark('currencies', state.currency); for (const b of $('currencies').children) b.disabled = !rated(b.dataset.key); mark('styles', state.style);
+  mark('ranges', state.range); mark('styles', state.style);
   for (const b of $('ranges').children) { const v = b.dataset.key === state.range ? sum : summarise(data, b.dataset.key, state.currency); b.lastChild.textContent = pct(v.pct); b.lastChild.className = tone(v.pct); }
 
   countTo(sum.now);
@@ -114,16 +122,30 @@ function render() {
   if (data.usage) $('usage').textContent = trying ? `${num(data.usage.month)} CoinGecko calls used by this tracker this month, without a key.` : `${num(data.usage.month)} CoinGecko calls used by this tracker this month, out of ${num(data.usage.limit)} free. One update a day uses about 2.`;
   document.title = `${money(sum.now)} | Hodlfile`;
 
-  drawTape(sum); drawValue(sum); drawMap(sum); drawMovers(sum); drawVersus(sum); drawRisk(); drawMore();
+  drawTape(sum); drawValue(sum); drawRecord(); drawMap(sum); drawMovers(sum); drawVersus(sum); drawRisk(); drawMore();
   if (!editing()) drawTable(sum);
   drawWarnings();
 }
+
+const lacksYear = (data) => data.rows.some((r) => r.coin && !data.coins[r.coin].daily && !data.coins[r.coin].own); // its past prices are still loading
+
+const moneyName = new Intl.DisplayNames(['en'], { type: 'currency' });
+function drawCurrencies(rates) {
+  const box = $('currency'), rest = Object.keys(rates).filter((c) => !FIRST.includes(c)).sort(), all = [...FIRST.filter((c) => c === 'btc' || rates[c]), ...rest];
+  if (box.dataset.has !== all.join()) {
+    box.dataset.has = all.join();
+    box.replaceChildren(...all.map((c) => h('option', { value: c }, `${c.toUpperCase()}, ${c === 'btc' ? 'Bitcoin' : moneyName.of(c.toUpperCase())}`)), ...(rest.length ? [] : [h('option', { disabled: '' }, 'More are on their way')]));
+  }
+  box.value = state.currency;
+}
+$('currency').addEventListener('change', (e) => { state.wanted = e.target.value; localStorage.setItem('portfolio-currency', state.wanted); render(); });
 
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 function countTo(target) {
   const el = $('total'), from = state.shown || target * 0.94, start = performance.now(), key = state.currency;
   state.shown = target;
-  el.classList.toggle('long', money(target).length > 9);
+  const chars = money(target).length;
+  el.classList.toggle('long', chars > 9 && chars < 12); el.classList.toggle('longer', chars > 11); el.style.setProperty('--chars', chars);
   if (still.matches || from === target || state.shownIn && state.shownIn !== key) { el.textContent = money(target); state.shownIn = key; return; }
   state.shownIn = key;
   const step = (now) => {
@@ -160,6 +182,21 @@ const describe = (r) => ({
   rows: r.bundle ? [{ value: money(r.value), name: 'together' }, { value: '', name: r.bundle.map((b) => b.ticker).join(', ') }]
     : [{ value: money(r.value), name: `${(r.share * 100).toFixed(1)}% of the total` }, { value: r.change === null ? 'No past price' : signed(r.change), name: `in the past ${state.sum.range.words}` }, { value: pct(r.pct), name: 'price change' }],
 });
+// What the total really was on each day the tracker was opened, whatever coins were held then.
+function drawRecord() {
+  const { data, currency: c } = state, days = c === 'btc' ? data.record.filter((d) => d.btc) : data.record, few = days.length < 2;
+  $('record').hidden = data.sample;
+  $('record-chart').hidden = $('record-more').hidden = few;
+  $('record-note').textContent = !days.length && data.examples ? 'Put your own coins in, and your real total is saved here once a day.'
+    : few ? 'Your real total is saved here once a day, starting today. Come back tomorrow and a line starts to grow.'
+    : `Your total on each day you opened Hodlfile, since ${longDate(days[0].day)}. It includes coins you added or removed.`;
+  if (data.sample || few) return;
+  const times = days.map((d) => Date.parse(`${d.day}T12:00`)), span = (times.at(-1) - times[0]) / 86400e3;
+  const line = days.map((d) => (c === 'btc' ? d.usd / d.btc : d.usd * data.rates[c])), series = [{ name: 'Your total', line, color: css('--you') }];
+  lineChart($('record-chart'), { times, days: Math.max(8, span), tickDays: span, series, height: 300, fmt: money, axisFmt: axisMoney, area: true, label: `Your real total since ${longDate(days[0].day)}. It is ${money(line.at(-1))} now.` });
+  figures($('record-figures'), times, Math.max(8, span), series, money);
+}
+
 function drawMap(sum) {
   $('map-chart').classList.toggle('few', sum.rows.length < 8); // a few coins don't need a huge map
   holdingsMap($('map-chart'), sum.rows, { full: sum.range.full, onOpen: openCoin, describe });
@@ -185,7 +222,7 @@ function drawVersus(sum) {
 
 function drawRisk() {
   const r = risk(state.data);
-  document.getElementById('risk').hidden = !r || state.data.rows.some((x) => x.coin && !state.data.coins[x.coin].daily);
+  document.getElementById('risk').hidden = !r || lacksYear(state.data);
   if (document.getElementById('risk').hidden) return;
   const times = r.dates.map((d) => Date.parse(d)), drop = [{ name: 'below the highest point', line: r.depth, color: css('--down') }];
   lineChart($('drop-chart'), { times, days: 365, series: drop, height: 340, fmt: (v) => pct(v), axisFmt: (v) => `${v}%`, area: 'top', max: 0, label: `How far the portfolio sat below its highest point over the past year. The worst was ${pct(r.worst.depth)}.` });
@@ -230,13 +267,13 @@ function tableRow(r) {
   const none = h('span', { class: 'none' }, 'None');
   const share = h('span', { class: 'share' }, h('i')); share.firstChild.style.width = `${Math.max(1, r.share * 100)}%`;
   return h('tr', { 'data-line': r.line },
-    h('th', { scope: 'row', class: 'c-ticker' }, h('button', { type: 'button', class: 'coin-link', onclick: () => openCoin(r.line) }, logo(r, 36), h('span', {}, h('b', {}, r.ticker), h('small', {}, r.coin?.name ?? (r.due ? 'Price on its way' : 'No price found'))))),
+    h('th', { scope: 'row', class: 'c-ticker' }, h('button', { type: 'button', class: 'coin-link', onclick: () => openCoin(r.line) }, logo(r, 36), h('span', {}, h('b', {}, r.ticker), h('small', {}, (r.coin?.own ? 'Your own price' : r.coin?.name) ?? (r.due ? 'Price on its way' : 'No price found'))))),
     h('td', { class: 'c-price' }, r.coin ? bare(price(r.price)) : none),
     h('td', { class: 'c-pct' }, r.pct === null ? none.cloneNode(true) : move(r.pct, pct(r.pct))),
-    h('td', { class: 'c-change' }, r.change === null ? none.cloneNode(true) : bare(signed(r.change))),
+    h('td', { class: 'c-change' }, r.change === null ? none.cloneNode(true) : tight(r.change, '+')),
     h('td', { class: 'c-spark' }, r.pct === null ? '' : sparkline(r.prices, r.pct === 0 ? null : r.pct > 0)),
     h('td', { class: 'c-units' }, unitsBox(r)),
-    h('td', { class: 'c-value' }, h('b', {}, bare(money(r.value))), h('span', { class: 'share-line' }, share, `${(r.share * 100).toFixed(r.share < 0.001 ? 2 : 1)}%`)));
+    h('td', { class: 'c-value' }, h('b', {}, tight(r.value)), h('span', { class: 'share-line' }, share, `${(r.share * 100).toFixed(r.share < 0.001 ? 2 : 1)}%`)));
 }
 
 // Sets the full balance of a coin. Buying more goes through the form under the table.
@@ -251,7 +288,7 @@ function unitsBox(r) {
   input.addEventListener('input', () => {
     const typed = input.value.replace(/[,\s]/g, '');
     form.classList.toggle('dirty', typed !== now); form.classList.remove('bad');
-    hint.textContent = /^(0+\.?0*|\.0+)$/.test(typed) ? `Removes ${r.ticker}` : typed !== now && /^(\d+\.?\d*|\.\d+)$/.test(typed) ? `Worth ${money(Number(typed) * (r.price ?? 0))}` : '';
+    hint.textContent = /^(0+\.?0*|\.0+)$/.test(typed) ? `Removes ${r.ticker}` : typed !== now && amountOf(input.value) ? `Worth ${money(Number(amountOf(input.value)) * (r.price ?? 0))}` : '';
   });
   input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { reset(); input.blur(); } });
   cancel.addEventListener('click', reset);
@@ -327,7 +364,7 @@ async function act(what, body) { try { return await actions[what](body); } catch
 const addForm = $('add'), results = $('add-results');
 const say = (text) => results.replaceChildren(h('p', {}, text));
 function addProblem() { // checked before searching, so a typo never costs a CoinGecko call
-  const { q, amount } = addForm.elements, good = (v) => Number(v.replace(/[,\s$]/g, '')) > 0;
+  const { q, amount } = addForm.elements, good = (v) => amountOf(v) !== null;
   if (!q.value.trim()) return [q, 'Type a coin name or ticker first.'];
   if (!good(amount.value)) return [amount, 'Type how many you bought, like 12.5.'];
   return null;
@@ -342,21 +379,33 @@ async function findCoin(all = false) {
   try {
     const found = await find(q.value, all);
     addLogos(found.logos);
-    if (!found.coins.length) return say(`CoinGecko has nothing called "${q.value.trim()}". Check the spelling.`);
+    if (!found.coins.length) return results.replaceChildren(h('p', {}, `CoinGecko has nothing called "${q.value.trim()}". Check the spelling, or add it with a price of your own.`), ownButton('Set my own price'));
     results.replaceChildren(h('p', {}, found.mine ? 'You already have this one, so it will be added on top:' : found.coins.length > 1 ? 'Which one is it?' : 'Is this the one?'), ...found.coins.map((c) => h('button', { type: 'button', class: 'found', onclick: () => addCoin(c) },
       logo({ coinKey: c.id, ticker: c.symbol }, 40),
-      h('span', {}, h('b', {}, c.name), h('small', {}, c.have ? `You have ${commas(c.have)} ${c.symbol}. This makes it ${num(Number(c.have) + Number(amount.value.replace(/[,\s$]/g, '')), { maximumFractionDigits: 8 })}.` : `${c.symbol}, ${c.rank ? `number ${num(c.rank)} by size` : 'not ranked'}`)),
-      h('span', { class: 'found-do' }, `${c.have ? 'Add to it' : 'Add'}`))), ...(found.mine ? [h('button', { type: 'button', class: 'ghost other', onclick: () => findCoin(true) }, 'Not this one? Search all coins')] : []));
+      h('span', {}, h('b', {}, c.name), h('small', {}, c.have ? `You have ${commas(c.have)} ${c.symbol}. This makes it ${num(Number(c.have) + Number(amountOf(amount.value)), { maximumFractionDigits: 8 })}.` : `${c.symbol}, ${c.rank ? `number ${num(c.rank)} by size` : 'not ranked'}`)),
+      h('span', { class: 'found-do' }, `${c.have ? 'Add to it' : 'Add'}`))), ...(found.mine ? [h('button', { type: 'button', class: 'ghost other', onclick: () => findCoin(true) }, 'Not this one? Search all coins')] : [ownButton('Not listed? Set my own price')]));
   } catch (e) { say(e.message); } finally { button.disabled = false; }
+}
+// For a coin CoinGecko doesn't list: the person types what one is worth.
+const ownButton = (label) => h('button', { type: 'button', class: 'ghost other', onclick: ownPrice }, label);
+function ownPrice() {
+  const name = addForm.elements.q.value.trim(), go = h('button', { type: 'button', class: 'big' }, 'Add it');
+  const field = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '0.25' });
+  go.addEventListener('click', () => { if (amountOf(field.value.replace('$', ''))) return addCoin({ own: field.value }); toast('Type the price of one, like 0.25.'); field.focus(); });
+  field.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } });
+  results.replaceChildren(h('p', {}, `Your own price for ${name}`), h('p', { class: 'note' }, 'It stays at this price until you change it. To do that, click the coin in the table.'), h('div', { class: 'own-fields' }, h('label', {}, 'Price of one, in US dollars', field), go));
+  field.focus();
 }
 async function addCoin(c) {
   const problem = addProblem();
   if (problem) { problem[0].focus(); return toast(problem[1]); }
   results.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  const done = await act('add', { id: c.id, amount: addForm.elements.amount.value });
+  const amount = addForm.elements.amount.value;
+  const done = c.own ? await act('own', { name: addForm.elements.q.value, amount, price: c.own }) : await act('add', { id: c.id, amount });
   if (done.error) return say(done.error);
   addForm.reset();
-  say(`Saved. Getting the price of ${done.name}...${state.data?.trying ? ' Without a key this can take up to a minute.' : ''}`);
+  await load({ local: true });
+  if (!state.sum?.rows.find((r) => r.line === done.line)?.coin) say(`Saved. Getting the price of ${done.name}...${state.data?.trying ? ' Without a key this can take up to a minute.' : ''}`);
   await load();
   results.replaceChildren();
   document.querySelector(`tr[data-line="${done.line}"]`)?.classList.add('just-saved');
@@ -370,6 +419,23 @@ async function addCoin(c) {
   } });
 }
 
+// The window for a coin with your own price, where that price is changed.
+function openOwn(r, box) {
+  const fact = (name, value) => h('div', {}, h('dt', {}, name), h('dd', {}, value)), said = h('p', { class: 'note', role: 'status' });
+  const field = h('input', { type: 'text', inputmode: 'decimal', autocomplete: 'off', value: plainPrice(r.coin.price) });
+  const save = async (price) => { const done = await act('price', { ticker: r.ticker, price }); if (!done.error) { box.close(); await load({ local: true }); } return done; };
+  box.replaceChildren(
+    h('div', { class: 'coin-head' }, logo(r, 56), h('div', {}, h('h2', { id: 'coin-name' }, r.coin.name), h('p', {}, h('b', {}, price(r.price)))), h('button', { type: 'button', class: 'close', onclick: () => box.close() }, 'Close')),
+    h('dl', { class: 'coin-facts' }, fact('Your units', commas(r.unitsText)), fact('Worth now', `${money(r.value)}, ${(r.share * 100).toFixed(1)}% of the total`), fact('You set this price on', longDate(r.coin.setAt))),
+    h('form', { class: 'own-fields', onsubmit: async (e) => {
+      e.preventDefault();
+      const done = await save(field.value);
+      if (done.error) { said.textContent = done.error; return field.focus(); }
+      toast(`${r.ticker} is now $${done.to} each (was $${done.from}). Saved.`, { label: 'Undo', run: async () => { const back = await save(done.from); toast(back.error ?? `${r.ticker} is back to $${done.from} each.`); } });
+    } }, h('label', {}, 'Price of one, in US dollars', field), h('button', { type: 'submit', class: 'big' }, 'Save price')), said);
+  box.showModal();
+}
+
 function drawWarnings() {
   const list = warnings(state.data);
   $('warnings').hidden = !list.length;
@@ -381,6 +447,7 @@ function openCoin(line) {
   const { data, sum } = state, r = sum.rows.find((x) => x.line === line), box = $('coin');
   hideTip();
   if (!r?.coin) return toast(`CoinGecko has no price for ${r?.ticker ?? 'this coin'}.`);
+  if (r.coin.own) return openOwn(r, box);
   const c = r.coin, usdValue = c.price * r.units, rate = sum.rows.length ? r.price / c.price : 1;
   const chart = h('div', { class: 'chart' });
   const fact = (name, value) => h('div', {}, h('dt', {}, name), h('dd', {}, value));
@@ -452,7 +519,7 @@ function drawWhatIf() {
   const rows = state.sum.rows.filter((r) => r.price > 0), { coin, price: field } = whatIf.elements;
   if (!rows.some((r) => r.line === state.whatIf.line)) state.whatIf = { line: rows[0].line, times: 2 };
   if (document.activeElement !== coin) coin.replaceChildren(...rows.map((r) => h('option', { value: r.line, selected: r.line === state.whatIf.line }, `${r.ticker}, now ${price(r.price)}`)));
-  $('whatif-in').textContent = CURRENCIES[state.currency].label;
+  $('whatif-in').textContent = state.currency.toUpperCase();
   const r = whatIfCoin();
   if (document.activeElement !== field) field.value = plainPrice(r.price * state.whatIf.times);
   $('whatif-quick').replaceChildren(...QUICK.filter(([, x]) => x || r.coin.ath).map(([label, x]) => { const times = x ?? r.coin.ath / r.coin.price; return h('button', { type: 'button', 'aria-pressed': String(Math.abs(times - state.whatIf.times) < 1e-6), onclick: () => { state.whatIf.times = times; drawWhatIf(); } }, label); }));
@@ -508,12 +575,12 @@ async function saveList(items, replace) {
   const done = await act('many', { items, replace });
   if (done.error) return pasted.replaceChildren(h('p', {}, done.error));
   pasteForm.reset();
-  pasted.replaceChildren(h('p', {}, 'Saved. Getting the prices...'));
-  await load();
+  await load({ local: true }); // the coins show straight away, and their prices follow
   pasted.replaceChildren();
   $('paste-box').open = false;
   $('holdings').scrollIntoView({ block: 'start' });
-  toast(replace ? `Your list now has ${coinCount(done.total)}.` : `${coinCount(done.count)} added. You have ${done.total} now.`, { label: 'Undo', run: async () => { await files.undo(); await load(); toast('Your coins are back to how they were.'); } });
+  toast(replace ? `Your list now has ${coinCount(done.total)}.` : `${coinCount(done.count)} added. You have ${done.total} now.`, { label: 'Undo', run: async () => { await files.undo(); await load({ local: true }); toast('Your coins are back to how they were.'); load(); } });
+  load();
 }
 
 // ---------- the file on this computer ----------
@@ -593,7 +660,6 @@ files.status(drawFile).then(drawFile).catch(() => {});
 
 // ---------- start ----------
 picker('ranges', RANGES.map((r) => ({ key: r.key, label: r.label, extra: true })), 'range', render);
-picker('currencies', Object.entries(CURRENCIES).map(([key, c]) => ({ key, label: c.label })), 'currency', render);
 picker('styles', [{ key: 'line', label: 'Line' }, { key: 'candles', label: 'Candles' }], 'style', render);
 $('refresh').addEventListener('click', () => load({ asked: true }));
 
@@ -621,4 +687,9 @@ addEventListener('resize', () => { if (innerWidth === width) return; width = inn
 // Left open overnight: update when you come back to it and 24 hours have passed.
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.data && Date.now() >= state.data.nextUpdateAt && !editing()) load(); });
 
-load();
+// Show what is saved straight away. New prices can take a minute to arrive without a key.
+(async () => {
+  const kept = await portfolio({ local: true, skipped: !!localStorage.getItem('portfolio-skip-key') }).catch(() => null);
+  if (kept?.pricesAt && !kept.sample) { addLogos(kept.logos); state.data = kept; render(); }
+  load();
+})();

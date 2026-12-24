@@ -1,5 +1,5 @@
 // The part behind the page: the coin list, the CoinGecko key and the once-a-day prices.
-import { parseList, addDecimals, setUnits, appendCoin, removeCoin, cleanNumber, readPaste } from './holdings.js';
+import { parseList, addDecimals, setUnits, appendCoin, removeCoin, cleanNumber, amountOf, readPaste } from './holdings.js';
 import { Gecko, LIMITS } from './prices.js';
 import { Store } from './store.js';
 import { PortfolioFile } from './file.js';
@@ -14,13 +14,24 @@ const ready = (async () => {
   store = await Store.open();
   gecko = new Gecko({ key: store.text('key') ?? '', vault: store });
   store.onLoad = () => { gecko.reload(); gecko.useKey(store.text('key') ?? ''); };
-  file = new PortfolioFile(store, () => ({ coins: list(), names: names(), key: store.text('key') ?? '', savedAt: Date.now() }));
+  file = new PortfolioFile(store, () => ({ ...everything(), savedAt: Date.now() }));
   await store.turn('edit', () => { if (store.text('coins') === null) { store.saveJson('names', START_IDS); store.write('coins', START); } });
 })();
 ready.catch(() => {}); // shown by the first thing that waits for it
 
 const list = () => store.text('coins');
 const names = () => store.json('names', {});
+const record = () => store.json('record', {}); // { '2026-01-31': [total in USD, price of 1 BTC in USD] }
+const everything = () => ({ coins: list(), names: names(), key: store.text('key') ?? '', record: record() });
+// A coin CoinGecko doesn't list has a price typed in by the person, kept with its name.
+const isOwn = (id) => !!id?.startsWith('own:');
+const ownCoin = (ticker, e) => ({ name: e.name, symbol: ticker, price: Number(e.own), own: true, setAt: e.at, spark: [], daily: null });
+const held = (ticker) => { // a coin already in the list, found without asking CoinGecko
+  const e = names()[ticker], c = isOwn(e?.id) ? ownCoin(ticker, e) : gecko.markets.coins[e?.id] ?? SAMPLES.markets.coins[e?.id];
+  return c && { id: e.id, name: c.name, symbol: ticker, rank: c.rank, image: c.image, ...(c.own && { entry: e }) };
+};
+// "0,5" and "1,000.5" are both understood, and 0 is allowed.
+const typed = (text) => amountOf(text) ?? (Number(cleanNumber(text) ?? NaN) === 0 ? '0' : null);
 const holding = (id) => { const n = names(); return parseList(list()).rows.find((r) => n[r.ticker]?.id === id); };
 const logos = (coins) => Object.fromEntries(coins.filter((c) => c.image).map((c) => [c.id, c.image]));
 const CHANGED = 'Your coins were changed in another tab. Refresh, then try again.';
@@ -30,7 +41,7 @@ async function refreshPrices() {
   const attempt = async (job) => { try { return await job(); } catch (e) { error ??= e.message; } };
   await store.turn('prices', async () => {
     gecko.error = null;
-    const n = names(), rows = parseList(list()).rows, id = (r) => n[r.ticker]?.id;
+    const n = names(), rows = parseList(list()).rows, id = (r) => (isOwn(n[r.ticker]?.id) ? null : n[r.ticker]?.id);
     await attempt(() => gecko.refreshPrices(rows.map(id).filter(Boolean)));
     // Without a key only a few calls fit in a minute, so the graphs come before the exchange rates.
     const later = gecko.keyless && rows.some((r) => id(r) && gecko.markets.coins[id(r)] && gecko.needsHistory(id(r)));
@@ -39,6 +50,23 @@ async function refreshPrices() {
     if (!error) gecko.startBackfill([...rows].sort((a, b) => worth(b) - worth(a)).map(id).filter(Boolean), later ? () => gecko.refreshRates() : undefined);
   });
   return error;
+}
+
+// Remembers the real total once a day, so there is a true history and not only a "what if".
+async function keepRecord() {
+  if (!gecko.markets.at || Date.now() - gecko.markets.at > DAY * 1.1 || list() === START) return; // no fresh prices, or still the examples
+  const n = names(), rows = parseList(list()).rows, d = new Date();
+  let total = 0;
+  for (const r of rows) {
+    const e = n[r.ticker], price = isOwn(e?.id) ? Number(e.own) : gecko.markets.coins[e?.id]?.price;
+    if (e?.id && price === undefined && !gecko.markets.asked?.includes(e.id)) return; // its price is still on the way
+    total += Number(r.units) * (price ?? 0);
+  }
+  const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((v) => String(v).padStart(2, '0')).join('-');
+  const now = [Number(total.toFixed(2)), gecko.markets.coins.bitcoin?.price ?? null], was = record()[day];
+  if (!rows.length || (was && was[0] === now[0] && was[1] === now[1])) return;
+  await store.turn('edit', () => store.saveJson('record', { ...record(), [day]: now }));
+  file.write({ quiet: true });
 }
 
 export async function portfolio({ local, skipped }) {
@@ -53,8 +81,11 @@ export async function portfolio({ local, skipped }) {
     const daily = from.history[id]?.daily;
     return [id, { ...c, daily: daily ? dates.map((d) => daily[d] ?? null) : null }];
   }));
+  for (const [ticker, e] of Object.entries(n)) if (isOwn(e.id)) coins[e.id] = { ...ownCoin(ticker, e), updated: end };
+  if (from !== SAMPLES) await keepRecord();
   return {
     sample: from === SAMPLES,
+    examples: list() === START, // nobody has put their own coins in yet
     trying: gecko.keyless && from !== SAMPLES,
     key: gecko.keyState(),
     // due: a coin that was only just added, so its price has not been asked for yet
@@ -65,19 +96,19 @@ export async function portfolio({ local, skipped }) {
     rates: from.rates.usdTo, ratesAt: from.rates.at,
     usage: { month: usage.calls, today: usage.dayCalls, limit: LIMITS.monthly },
     history: gecko.backfill,
+    record: Object.entries(record()).sort(([a], [b]) => (a < b ? -1 : 1)).map(([day, [usd, btc]]) => ({ day, usd, btc })),
     error: error ?? gecko.error,
   };
 }
 
 export async function find(q, all) {
   await ready;
-  const text = q.trim().slice(0, 40), typed = text.toLowerCase(), n = names();
+  const text = q.trim().slice(0, 40), low = text.toLowerCase();
   if (!all) { // a coin already held is recognised here, with no CoinGecko call
     for (const r of parseList(list()).rows) {
-      const id = n[r.ticker]?.id, c = gecko.markets.coins[id] ?? SAMPLES.markets.coins[id];
-      if (!c || ![r.ticker, c.name].some((v) => v.toLowerCase() === typed)) continue;
-      const coin = { id, name: c.name, symbol: r.ticker, rank: c.rank, image: c.image };
-      gecko.found.set(id, coin);
+      const coin = held(r.ticker);
+      if (!coin || ![r.ticker, coin.name].some((v) => v.toLowerCase() === low)) continue;
+      gecko.found.set(coin.id, coin);
       return { mine: true, coins: [{ ...coin, have: r.units }], logos: logos([coin]) };
     }
   }
@@ -89,12 +120,10 @@ export async function find(q, all) {
 // A whole list pasted in, matched to coins but not saved yet.
 export async function readList(text) {
   await ready;
-  const { items, skipped, tooMany } = readPaste(text), n = names(), rows = parseList(list()).rows, known = new Map(), coins = new Map(), missing = [];
+  const { items, skipped, tooMany } = readPaste(text), rows = parseList(list()).rows, known = new Map(), coins = new Map(), missing = [];
   for (const { name } of items) { // coins already held need no CoinGecko call
-    const id = n[name.toUpperCase()]?.id, c = gecko.markets.coins[id] ?? SAMPLES.markets.coins[id];
-    if (!c || !rows.some((r) => r.ticker === name.toUpperCase())) continue;
-    const coin = { id, name: c.name, symbol: c.symbol.toUpperCase(), rank: c.rank, image: c.image };
-    known.set(name, coin); gecko.found.set(id, coin);
+    const coin = rows.some((r) => r.ticker === name.toUpperCase()) && held(name.toUpperCase());
+    if (coin) { known.set(name, coin); gecko.found.set(coin.id, coin); }
   }
   const ask = [...new Set(items.map((i) => i.name))].filter((t) => !known.has(t));
   if (ask.length) for (const [t, c] of await gecko.matchList(ask)) known.set(t, c);
@@ -115,7 +144,7 @@ function put(text, n, coin, units) {
   }
   const free = /^[^\s#,]{1,15}$/.test(coin.symbol) && !rows.some((r) => r.ticker === coin.symbol);
   const ticker = free ? coin.symbol : coin.id.toUpperCase(); // two coins with one ticker: the second uses its full id
-  n[ticker] = { id: coin.id };
+  n[ticker] = coin.entry ?? { id: coin.id };
   const next = appendCoin(text, { ticker, units });
   return { text: next, ticker, line: parseList(next).rows.at(-1).line, units, before: null };
 }
@@ -128,8 +157,9 @@ const edit = (job) => async (body) => {
 };
 
 // ---------- the file on this computer ----------
-const fill = ({ coins, names: n, key }) => store.turn('edit', () => {
-  replaced = { coins: list(), names: names(), key: store.text('key') ?? '' };
+const fill = ({ coins, names: n, key, record: days }) => store.turn('edit', () => {
+  replaced = everything();
+  store.saveJson('record', days && typeof days === 'object' ? days : {});
   store.write('coins', coins);
   store.saveJson('names', n);
   store.write('key', key);
@@ -163,7 +193,7 @@ export const files = {
 export const actions = {
   // Sets the full balance of one coin, and 0 removes it.
   units: edit(({ line, ticker, expected, input }) => {
-    const to = cleanNumber(input), before = list();
+    const to = typed(input), before = list();
     if (!to) return { error: 'Type your full balance, like 12.5. If you bought more, use the form under the table.' };
     const removed = Number(to) === 0;
     const after = removed ? removeCoin(before, { line, ticker, expected }) : setUnits(before, { line, ticker, expected, units: to });
@@ -179,7 +209,7 @@ export const actions = {
     return {};
   }),
   add: edit(({ id, amount }) => {
-    const coin = gecko.found.get(id), units = cleanNumber(amount), n = names();
+    const coin = gecko.found.get(id), units = typed(amount), n = names();
     if (!coin) return { error: 'Search for the coin again, then pick it.' };
     if (!units || !(Number(units) > 0)) return { error: 'Type how many, like 12.5.' };
     const { text, ...done } = put(list(), n, coin, units);
@@ -187,10 +217,31 @@ export const actions = {
     store.write('coins', text);
     return { ...done, name: coin.name };
   }),
+  // A coin CoinGecko doesn't list, with a price of your own.
+  own: edit(({ name, amount, price }) => {
+    const title = name.trim().replace(/\s+/g, ' ').slice(0, 30), units = typed(amount), each = amountOf(price.replace('$', '')), n = names(), rows = parseList(list()).rows;
+    const short = title.toUpperCase().replace(/[\s,#]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 12);
+    if (!short) return { error: 'Type a name for the coin first.' };
+    if (!units || !(Number(units) > 0)) return { error: 'Type how many, like 12.5.' };
+    if (!each) return { error: 'Type the price of one, like 0.25.' };
+    let ticker = short;
+    for (let i = 2; rows.some((r) => r.ticker === ticker); i++) ticker = `${short}-${i}`;
+    const id = `own:${ticker}`, { text, ...done } = put(list(), n, { id, symbol: ticker, entry: { id, own: each, name: title, at: Date.now() } }, units);
+    store.saveJson('names', n);
+    store.write('coins', text);
+    return { ...done, name: title };
+  }),
+  price: edit(({ ticker, price }) => {
+    const n = names(), e = n[ticker], each = amountOf(price.replace('$', ''));
+    if (!isOwn(e?.id)) return { error: CHANGED };
+    if (!each) return { error: 'Type the price of one, like 0.25.' };
+    store.saveJson('names', { ...n, [ticker]: { ...e, own: each, at: Date.now() } });
+    return { from: e.own, to: each };
+  }),
   // A checked list: [{ id, units }], on top of the coins already there or instead of them.
   many: edit(({ items, replace }) => {
     if (!items.length || !items.every((i) => gecko.found.has(i.id) && Number(i.units) > 0)) return { error: 'Check the list again first.' };
-    replaced = { coins: list(), names: names(), key: store.text('key') ?? '' };
+    replaced = everything();
     let text = replace ? '' : list();
     const n = replace ? {} : names();
     for (const { id, units } of items) ({ text } = put(text, n, gecko.found.get(id), units));

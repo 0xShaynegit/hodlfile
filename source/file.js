@@ -46,12 +46,12 @@ export class PortfolioFile {
   async stop() { await this.store.keep('file', null); return this.tell('ok'); }
 
   // Returns ok, ask (the browser needs a yes first), changed (someone else saved to it), missing or failed.
-  write({ ask = false, force = false } = {}) {
+  write({ ask = false, force = false, quiet = false } = {}) { // quiet: no message if the browser wants a yes first
     return this.store.turn('file', async () => {
       const f = await this.store.keep('file');
       if (!f) return 'off';
       try {
-        if (!await this.allowed(f.handle, ask)) return await this.tell('ask');
+        if (!await this.allowed(f.handle, ask)) return quiet ? 'ask' : await this.tell('ask');
         if (!force && !await this.untouched(f)) return await this.tell('changed');
         const { iv, blob } = await pack(await this.content(), f), out = await f.handle.createWritable();
         await out.write(blob);

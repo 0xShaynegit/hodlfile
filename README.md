@@ -6,7 +6,7 @@
 
 Or [**download hodlfile.html**](https://github.com/0xShaynegit/hodlfile/releases/latest/download/hodlfile.html) and double-click it, to keep your own copy.
 
-![Hodlfile showing a total of $62,622, down 7.1% in the past 7 days, with a line graph of the week](docs/total.png)
+![Hodlfile showing a total of $8,200, down 8% in the past 7 days, with a line graph of the week](docs/total.png)
 
 *Every price in these pictures is made up.*
 
@@ -28,20 +28,22 @@ Or [**download hodlfile.html**](https://github.com/0xShaynegit/hodlfile/releases
 - Your total over 24 hours, 7, 30 and 90 days, and a year, as a line or candles
 - A map of your coins, sized by worth and coloured by how they moved
 - What moved your total, and how you did against Bitcoin and Ethereum
+- What you really had: your total is saved once a day, on the days you open it
 - Risk over the past year: worst fall, price swings, and how much sits in one coin
 - Every day up or down, month by month, how your mix has changed, and which coins move together
 - "What if a coin hits your price?"
-- USD, EUR, GBP or BTC, in dark or light mode, on a computer or a phone
+- Your own price for a coin CoinGecko doesn't list
+- About 80 currencies and Bitcoin, in dark or light mode, on a computer or a phone
 
 ![More graphs: every day up or down, month by month, how the mix has changed, and coins that move together](docs/graphs.png)
 
-The value graphs show what **today's** units would have been worth in the past. They are not a record of your trades.
+The value graphs show what **today's** units would have been worth in the past. **What you really had** is the true record. It starts on the day you put your own coins in, and it has gaps for days you didn't open Hodlfile.
 
 ## Where your data goes
 
 | | |
 |---|---|
-| Your coins and key | Encrypted in your own browser |
+| Your coins, key and daily totals | Encrypted in your own browser |
 | Your backup file | Wherever you choose to save it, encrypted with your password |
 | Sent to CoinGecko | Your key if you have one, the coins you hold and what you search for. Never how many you hold |
 | Online version | GitHub sends you the page, like any website. Your coins still stay in your browser |
@@ -54,7 +56,7 @@ There is no analytics, no tracking and no sign-up.
 Clearing your browser's site data clears your coins, so keep a file too:
 
 1. Under **Keep a file on this computer**, type a password and choose where to save it.
-2. In Chrome and Edge, the file is rewritten every time you press **Save**, or add or remove a coin. The browser may ask you to allow this again after you reopen the page.
+2. In Chrome and Edge, the file is rewritten every time you press **Save**, add or remove a coin, or a new day's total is saved. The browser may ask you to allow this again after you reopen the page.
 3. To get everything back, or to move to another computer, press **Open a saved file** and type the password.
 
 **Write the password down.** Nobody can open the file without it, and there is no reset.
@@ -74,7 +76,8 @@ If CoinGecko is busy and you have no key, the page shows made-up sample prices u
 - Use a normal window. A private window forgets everything when you close it.
 - Open it in the same browser each time, or bring your file across. The online version and a downloaded copy keep separate lists.
 - Only open web page files you trust. In some browsers, one web page file can reach what another has saved.
-- Coins that CoinGecko doesn't list can't be added.
+- For a coin CoinGecko doesn't list, type your own price in US dollars. It stays the same until you change it.
+- The web version is always the newest. A downloaded copy stays as it is, so check the version number at the bottom of the page now and then. To move to a newer copy, save your file first, then open it in the new one.
 
 ## Change it
 

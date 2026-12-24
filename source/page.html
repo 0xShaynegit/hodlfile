@@ -63,7 +63,7 @@
 <div class="controls" id="controls">
   <div class="wrap">
     <div class="pick" id="ranges" role="group" aria-label="Time range"></div>
-    <div class="pick pick-small" id="currencies" role="group" aria-label="Currency"></div>
+    <label class="currency"><span>Currency</span><select id="currency"></select></label>
     <button class="refresh" id="refresh" type="button">Refresh</button>
   </div>
 </div>
@@ -100,6 +100,12 @@
       <div class="head"><h2 id="value-h" class="chart-title">What today's units were worth over time</h2><div class="pick pick-line" id="styles" role="group" aria-label="Chart style"></div></div>
       <div class="chart" id="value-chart"></div>
       <details class="figures"><summary>Show the figures</summary><div id="value-figures"></div></details>
+      <div class="record" id="record">
+        <h2 class="chart-title">What you really had</h2>
+        <p class="note" id="record-note"></p>
+        <div class="chart" id="record-chart"></div>
+        <details class="figures" id="record-more"><summary>Show the figures</summary><div id="record-figures"></div></details>
+      </div>
     </div>
   </section>
 
@@ -243,6 +249,7 @@
     <p id="usage" ></p>
     <p>Hodlfile is only a tracker to play with. It can't buy, sell or hold coins, and it isn't financial advice. Prices can be late or wrong.</p>
     <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span> <a href="https://github.com/0xShaynegit/hodlfile" target="_blank" rel="noreferrer">Get your own copy</a>.</p>
+    <p>Version {{VERSION}}. <a href="https://github.com/0xShaynegit/hodlfile/releases/latest" target="_blank" rel="noreferrer">See the newest version</a>.</p>
     <button id="key-change" type="button">Change CoinGecko key</button>
   </div>
 </footer>

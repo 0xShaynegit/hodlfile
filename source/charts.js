@@ -66,7 +66,7 @@ export function timeTicks(from, to, days) {
 
 // ---------- line and area chart ----------
 // series: [{ name, line, color, width, area }], names are drawn at the line ends when `ends` is set.
-export function lineChart(el, { times, days, series, height, fmt, axisFmt, label, area, marks, ends, zero, max, live }) {
+export function lineChart(el, { times, days, series, height, fmt, axisFmt, label, area, marks, ends, zero, max, live, tickDays = days }) {
   const width = el.clientWidth;
   if (!width) return;
   const small = width < 560;
@@ -86,7 +86,7 @@ export function lineChart(el, { times, days, series, height, fmt, axisFmt, label
     root.append(s('line', { x1: pad.l, x2: width - pad.r, y1: y(v), y2: y(v), class: zero && v === 0 ? 'base' : 'grid' }),
       s('text', { x: pad.l - 10, y: y(v) + 5, class: 'tick', 'text-anchor': 'end' }, axisFmt(v)));
   }
-  for (const [t, text] of evenTicks(timeTicks(times[0], times.at(-1), days), x, pad.l + 14, width - pad.r - 14, 72)) root.append(s('text', { x: x(t), y: height - 8, class: 'tick', 'text-anchor': 'middle' }, text));
+  for (const [t, text] of evenTicks(timeTicks(times[0], times.at(-1), tickDays), x, pad.l + 14, width - pad.r - 14, 72)) root.append(s('text', { x: x(t), y: height - 8, class: 'tick', 'text-anchor': 'middle' }, text));
 
   const path = (line) => line.map((v, i) => `${i ? 'L' : 'M'}${x(times[i]).toFixed(1)} ${y(v).toFixed(1)}`).join('');
   for (const one of series) {

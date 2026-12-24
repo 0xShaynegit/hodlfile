@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+const VERSION = '1.3.0'; // shown at the bottom of the page
 const read = (f, as = 'utf8') => readFileSync(join(import.meta.dirname, f), as);
 const ORDER = ['samples', 'math', 'charts', 'more', 'holdings', 'prices', 'store', 'file', 'engine', 'app'];
 const pack = (name) => {
@@ -21,7 +22,7 @@ const style = read('look.css').replace(/url\((fonts\/[^)]+)\)/g, (_, f) => `url(
 const hash = (s) => `'sha256-${createHash('sha256').update(s).digest('base64')}'`;
 // The page can only talk to CoinGecko, and only its own two scripts can run.
 const rules = `default-src 'none'; script-src ${hash(theme)} ${hash(script)}; style-src 'unsafe-inline'; font-src data:; img-src data: https://*.coingecko.com; connect-src https://api.coingecko.com; base-uri 'none'; form-action 'none'`;
-const parts = { RULES: rules, ICON: `data:image/svg+xml;base64,${read('favicon.svg', 'base64')}`, THEME: theme, STYLE: style, SCRIPT: script };
+const parts = { VERSION, RULES: rules, ICON: `data:image/svg+xml;base64,${read('favicon.svg', 'base64')}`, THEME: theme, STYLE: style, SCRIPT: script };
 const page = read('page.html').replace(/\{\{(\w+)\}\}/g, (_, k) => { if (!(k in parts)) throw new Error(`Nothing for ${k}`); return parts[k]; });
 writeFileSync(join(import.meta.dirname, '..', 'hodlfile.html'), page);
 console.log(`hodlfile.html: ${Math.round(page.length / 1024)} KB`);

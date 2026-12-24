@@ -15,7 +15,7 @@ export const LIMITS = {
   burst: 5, window: 62e3, // without a key CoinGecko allows about 5 calls a minute
 };
 const BENCHMARKS = ['bitcoin', 'ethereum'];
-const FIAT = ['usd', 'eur', 'gbp'];
+const NOT_MONEY = ['xdr', 'vef']; // listed by CoinGecko as currencies, but nobody can spend them
 
 const dayKey = (ms) => new Date(ms).toISOString().slice(0, 10); // UTC, matches CoinGecko's daily closes
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,7 +38,7 @@ export class Gecko {
     this.markets = this.vault.json('prices', { at: 0, coins: {} });
     this.history = this.vault.json('history', {});
     this.rates = this.vault.json('rates', { at: 0, usdTo: { usd: 1 } });
-    if (!FIAT.every((c) => this.rates.usdTo[c])) this.rates.at = 0; // a currency was added since
+    if (Object.keys(this.rates.usdTo).length < 10) this.rates.at = 0; // saved by an older version, with only a few currencies
     this.usage = this.vault.json('usage', {});
   }
 
@@ -233,7 +233,7 @@ export class Gecko {
     if (this.rates.at >= this.markets.at) return; // already updated along with these prices
     const { rates } = await this.call('/exchange_rates');
     const usd = rates.usd.value;
-    this.rates = { at: this.now(), usdTo: Object.fromEntries(FIAT.map((c) => [c, rates[c].value / usd])) };
+    this.rates = { at: this.now(), usdTo: Object.fromEntries(Object.entries(rates).filter(([c, r]) => r.type === 'fiat' && !NOT_MONEY.includes(c)).map(([c, r]) => [c, r.value / usd])) };
     this.vault.saveJson('rates', this.rates);
   }
 
