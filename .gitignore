@@ -1,0 +1,6 @@
+# Your own saved portfolio. Never commit it, even though it is encrypted.
+*.vault
+*.crswap
+
+.DS_Store
+Thumbs.db

@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Hodlfile</title>
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="{{RULES}}">
+<link rel="icon" href="{{ICON}}" type="image/svg+xml">
+<script>{{THEME}}</script>
+<style>
+{{STYLE}}
+</style>
+</head>
+<body>
+<a class="skip" href="#holdings">Skip to holdings</a>
+
+<div class="top" id="top">
+<div class="tape">
+  <div class="tape-window" id="tape-window"><div class="tape-run" id="tape"></div></div>
+  <button class="tape-pause" id="tape-pause" type="button" aria-pressed="false">Pause</button>
+</div>
+
+<header class="menu">
+    <div class="wrap masthead">
+      <h1>Hodlfile</h1>
+      <nav aria-label="Sections">
+        <a href="#map">Map</a><a href="#movers">Movers</a><a href="#risk">Risk</a><a href="#holdings">Holdings</a><a href="#more">More</a>
+      </nav>
+      <button class="ghost" id="theme" type="button">Dark</button>
+    </div>
+</header>
+</div>
+
+<div class="once">
+  <div class="wrap">
+    <p class="big-note">Prices update once a day.</p>
+    <div class="sample-note">
+      <p class="big-note">These are sample prices.</p>
+      <p>They're made up, so you can look around. Add your free key to see real ones.</p>
+      <button class="big" id="key-now" type="button">Add my free key</button>
+    </div>
+  </div>
+</div>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="worth">
+      <p class="total" id="total" aria-live="polite">&nbsp;</p>
+      <div class="worth-side">
+        <p class="moved" id="moved">&nbsp;</p>
+        <p class="asof" id="asof">&nbsp;</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="controls" id="controls">
+  <div class="wrap">
+    <div class="pick" id="ranges" role="group" aria-label="Time range"></div>
+    <div class="pick pick-small" id="currencies" role="group" aria-label="Currency"></div>
+    <button class="refresh" id="refresh" type="button">Refresh</button>
+  </div>
+</div>
+
+<main id="main">
+  <section class="paper key" id="key-box" aria-labelledby="key-h" hidden>
+    <div class="wrap">
+      <form class="add" id="key" novalidate>
+        <h2 id="key-h">Add your free CoinGecko key</h2>
+        <p class="note" id="key-why">The prices come from CoinGecko, and it needs a key. The key is free.</p>
+        <p class="key-go"><a class="big" href="https://www.coingecko.com/en/api/pricing" target="_blank" rel="noreferrer">Get my free key</a><button class="ghost" id="key-skip" type="button">Skip for now</button><button class="ghost" id="key-file" type="button">Open a saved file</button></p>
+        <p class="note" id="skip-note">No key yet? Skip it and look around with made-up prices. You can add a key any time.</p>
+        <ol>
+          <li>Press <b>Get my free key</b>. CoinGecko opens in a new tab. Create an account, or sign in.</li>
+          <li><b>Always pick the free Demo plan ($0).</b> It's all this tracker needs. If you're asked to pay, you're on the wrong plan.</li>
+          <li>Open your <a href="https://www.coingecko.com/en/developers/dashboard" target="_blank" rel="noreferrer">CoinGecko key page</a> and click <b>+ Add New Key</b>.</li>
+          <li>Copy the key, paste it here and press Save key.</li>
+        </ol>
+        <div class="add-fields key-fields">
+          <label>CoinGecko API key<input name="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="CG-..."></label>
+          <button type="submit">Save key</button>
+          <button class="ghost" id="key-cancel" type="button">Cancel</button>
+        </div>
+        <p class="key-said" id="key-said" role="status"></p>
+        <p class="note">The key is encrypted and saved in this browser only.</p>
+      </form>
+    </div>
+  </section>
+  <p class="notice" id="notice" role="status" hidden></p>
+  <div class="notice file-late" id="file-late" role="status" hidden><span id="file-late-text"></span><button id="file-late-do" type="button"></button><button id="file-late-other" type="button"></button></div>
+
+  <section class="tape-chart" aria-labelledby="value-h">
+    <div class="wrap">
+      <div class="head"><h2 id="value-h" class="chart-title">What today's units were worth over time</h2><div class="pick pick-line" id="styles" role="group" aria-label="Chart style"></div></div>
+      <div class="chart" id="value-chart"></div>
+      <details class="figures"><summary>Show the figures</summary><div id="value-figures"></div></details>
+    </div>
+  </section>
+
+  <section class="paper" id="map" aria-labelledby="map-h">
+    <div class="wrap">
+      <div class="head"><h2 id="map-h">Every coin, sized by what it's worth</h2><div class="scale" id="map-scale"></div></div>
+      <div class="map" id="map-chart"></div>
+    </div>
+  </section>
+
+  <section class="paper split" id="movers" aria-label="What moved the total, and how it compares">
+    <div class="wrap">
+      <div>
+        <h2 id="movers-h">What moved the total</h2>
+        <div class="bars" id="movers-chart"></div>
+      </div>
+      <div>
+        <h2>You against Bitcoin and Ethereum</h2>
+        <div class="legend" id="versus-legend"></div>
+        <div class="chart" id="versus-chart"></div>
+        <details class="figures"><summary>Show the figures</summary><div id="versus-figures"></div></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="night" id="risk" aria-labelledby="risk-h">
+    <div class="wrap">
+      <h2 id="risk-h">Risk over the past year</h2>
+      <div class="risk-top">
+        <div>
+          <h3>How far below its highest point</h3>
+          <div class="chart" id="drop-chart"></div>
+          <details class="figures"><summary>Show the figures</summary><div id="drop-figures"></div></details>
+        </div>
+        <dl class="facts" id="risk-facts"></dl>
+      </div>
+      <h3>Which coins swung hardest, and did it pay</h3>
+      <p class="note">Further right means bigger price swings. Higher means it gained more. Bigger circles are bigger holdings. Coins worth under $20 are left out.</p>
+      <div class="chart" id="swing-chart"></div>
+    </div>
+  </section>
+
+  <section class="paper" id="holdings" aria-labelledby="holdings-h">
+    <div class="wrap">
+      <h2 id="holdings-h">Holdings and units</h2>
+      <p class="start">Nothing here yet. Add your first coin below and the graphs will appear.</p>
+      <p class="note">Change a number to set your full balance, then press Enter. It saves by itself. Type 0 to remove a coin. If you bought more, <a href="#add">add it at the bottom</a>.</p>
+      <ul class="warnings" id="warnings"></ul>
+      <div class="table-box"><table id="table"><thead></thead><tbody></tbody></table></div>
+      <form class="add" id="add" novalidate>
+        <h3>Add a coin or bought more</h3>
+        <p class="note">Type the coin and how many you bought. If you already have it, it's added to your balance.</p>
+        <div class="add-fields">
+          <label>Coin name or ticker<input name="q" type="text" autocomplete="off" spellcheck="false" placeholder="Solana or SOL"></label>
+          <label>How many you bought<input name="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="12.5"></label>
+          <button type="submit">Find coin</button>
+        </div>
+        <div class="add-results" id="add-results" role="status"></div>
+      </form>
+      <form class="add file" id="file" novalidate>
+        <h3>Keep a file on this computer</h3>
+        <p class="file-now" id="file-now" role="status" hidden></p>
+        <p class="note" id="file-note"></p>
+        <div class="add-fields key-fields" id="file-new">
+          <label>Choose a password for the file<input name="password" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="At least 8 characters"></label>
+          <button type="submit" id="file-choose">Choose where to save it</button>
+        </div>
+        <p class="key-said" id="file-said" role="status"></p>
+        <p class="file-do"><button class="ghost" id="file-save" type="button">Save now</button><button class="ghost" id="file-move" type="button">Save it somewhere else</button><button class="ghost" id="file-open" type="button">Open a saved file</button><button class="ghost" id="file-stop" type="button">Stop using this file</button></p>
+      </form>
+    </div>
+  </section>
+
+  <section class="night more" id="more" aria-labelledby="more-h">
+    <div class="wrap">
+      <h2 id="more-h">More graphs</h2>
+      <p class="note">These cover the past year, as if you'd held today's units the whole time.</p>
+      <h3>Every day, up or down</h3>
+      <div class="chart" id="days-chart"></div>
+      <dl class="facts" id="days-facts"></dl>
+      <div class="pair">
+        <div>
+          <h3>Month by month</h3>
+          <div class="chart" id="months-chart"></div>
+          <details class="figures"><summary>Show the figures</summary><div id="months-figures"></div></details>
+        </div>
+        <div>
+          <h3>How your mix has changed</h3>
+          <div class="legend" id="mix-legend"></div>
+          <div class="chart" id="mix-chart"></div>
+          <details class="figures"><summary>Show the figures</summary><div id="mix-figures"></div></details>
+        </div>
+      </div>
+      <div class="pair">
+        <div>
+          <h3>Your coins at their highest price ever</h3>
+          <p class="note" id="peaks-note"></p>
+          <div id="peaks-chart"></div>
+        </div>
+        <div>
+          <h3>Coins that move together</h3>
+          <p class="note" id="together-note"></p>
+          <div id="together-chart"></div>
+        </div>
+      </div>
+      <form class="add whatif" id="whatif" novalidate>
+        <h3>What if a coin hits your price?</h3>
+        <div class="whatif-fields">
+          <label>Coin (select)<select name="coin"></select></label>
+          <label><span>Price it reaches, <span id="whatif-in"></span></span><input name="price" type="text" inputmode="decimal" autocomplete="off"></label>
+          <div class="pick pick-line" id="whatif-quick" role="group" aria-label="Quick prices"></div>
+        </div>
+        <p class="whatif-total" id="whatif-total" aria-live="polite"></p>
+        <p id="whatif-words"></p>
+      </form>
+    </div>
+  </section>
+</main>
+
+<dialog class="ask" id="unlock-file" aria-labelledby="unlock-h">
+  <form class="add" id="unlock-form" novalidate>
+    <h2 id="unlock-h">Open your file</h2>
+    <p class="note" id="unlock-name"></p>
+    <label>Password<input name="password" type="text" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <p class="key-said" id="unlock-said" role="status"></p>
+    <p class="file-do"><button type="submit">Open</button><button class="ghost" id="unlock-cancel" type="button">Cancel</button></p>
+  </form>
+</dialog>
+
+<footer class="foot">
+  <div class="wrap">
+    <p id="usage" ></p>
+    <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span></p>
+    <button id="key-change" type="button">Change CoinGecko key</button>
+  </div>
+</footer>
+
+<dialog class="coin" id="coin" aria-labelledby="coin-name"></dialog>
+<div class="tip" id="tip" role="status" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module">{{SCRIPT}}</script>
+</body>
+</html>
