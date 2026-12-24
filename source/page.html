@@ -36,9 +36,13 @@
 <div class="once">
   <div class="wrap">
     <p class="big-note">Prices update once a day.</p>
+    <div class="trying-note">
+      <p>You're using CoinGecko without a key. That works, but it's slower, and it can be busy.</p>
+      <button class="big" id="key-try" type="button">Add my free key</button>
+    </div>
     <div class="sample-note">
       <p class="big-note">These are sample prices.</p>
-      <p>They're made up, so you can look around. Add your free key to see real ones.</p>
+      <p>They're made up, because CoinGecko is busy right now. Real ones will load by themselves in a minute or two.</p>
       <button class="big" id="key-now" type="button">Add my free key</button>
     </div>
   </div>
@@ -69,9 +73,9 @@
     <div class="wrap">
       <form class="add" id="key" novalidate>
         <h2 id="key-h">Add your free CoinGecko key</h2>
-        <p class="note" id="key-why">The prices come from CoinGecko, and it needs a key. The key is free.</p>
+        <p class="note" id="key-why">The prices come from CoinGecko. A key is free, and makes it quick and reliable.</p>
         <p class="key-go"><a class="big" href="https://www.coingecko.com/en/api/pricing" target="_blank" rel="noreferrer">Get my free key</a><button class="ghost" id="key-skip" type="button">Skip for now</button><button class="ghost" id="key-file" type="button">Open a saved file</button></p>
-        <p class="note" id="skip-note">No key yet? Skip it and look around with made-up prices. You can add a key any time.</p>
+        <p class="note" id="skip-note">No key yet? Skip it for now. You still get real prices and can add your own coins, but it's slower. You can add a key any time.</p>
         <ol>
           <li>Press <b>Get my free key</b>. CoinGecko opens in a new tab. Create an account, or sign in.</li>
           <li><b>Always pick the free Demo plan ($0).</b> It's all this tracker needs. If you're asked to pay, you're on the wrong plan.</li>
@@ -228,6 +232,7 @@
 <footer class="foot">
   <div class="wrap">
     <p id="usage" ></p>
+    <p>Hodlfile is only a tracker to play with. It can't buy, sell or hold coins, and it isn't financial advice. Prices can be late or wrong.</p>
     <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span></p>
     <button id="key-change" type="button">Change CoinGecko key</button>
   </div>

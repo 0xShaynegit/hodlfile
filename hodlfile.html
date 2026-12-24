@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Hodlfile</title>
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a5l6+pyyJdHhT7IE/916J7knc7h3lfa234wSRpGtnEc=' 'sha256-lu+369v3DbJDLhc9Sih9OTv8eket4oqe3EP2yna5pPQ='; style-src 'unsafe-inline'; font-src data:; img-src data: https://*.coingecko.com; connect-src https://api.coingecko.com; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a5l6+pyyJdHhT7IE/916J7knc7h3lfa234wSRpGtnEc=' 'sha256-Qp08OAj+e7UaoslAgpi+Cmh5m+JwKIchxMK3xqI2gMM='; style-src 'unsafe-inline'; font-src data:; img-src data: https://*.coingecko.com; connect-src https://api.coingecko.com; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+PHJlY3Qgd2lkdGg9IjMyIiBoZWlnaHQ9IjMyIiByeD0iNiIgZmlsbD0iIzEyMTIwZiIvPjxwYXRoIGQ9Ik00IDIxbDctNiA1IDQgMTEtMTAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZDQwMCIgc3Ryb2tlLXdpZHRoPSIzLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjwvc3ZnPgo=" type="image/svg+xml">
 <script>// Runs before the page draws, so the saved light or dark choice never flashes.
 document.documentElement.dataset.theme = localStorage.getItem('portfolio-theme')
@@ -80,8 +80,9 @@ nav a { color: var(--ink); font-size: 18px; font-weight: 500; text-decoration: n
 .moved .move { font-size: 30px; font-weight: 700; }
 .once > .wrap { padding-top: 30px; } .big-note { font: 800 clamp(24px, 3.2vw, 40px)/1.12 var(--display); color: var(--yellow); text-wrap: balance; }
 .empty .once > .wrap { padding-bottom: 30px; }
-.sample-note, .looking .once .wrap > .big-note { display: none; } .looking .sample-note { display: block; }
-.sample-note p:not(.big-note) { margin-top: 10px; font-size: 20px; } .sample-note .big { margin-top: 18px; }
+.sample-note, .looking .once .wrap > .big-note { display: none; } .trying-note { display: none; } .looking .sample-note, .trying .trying-note { display: block; }
+:is(.sample-note, .trying-note) p:not(.big-note) { margin-top: 10px; font-size: 20px; } :is(.sample-note, .trying-note) .big { margin-top: 18px; }
+#currencies button:disabled { border-style: dashed; cursor: progress; }
 .asof { color: var(--soft); margin-top: 10px; }
 
 .move { display: inline-flex; align-items: baseline; gap: .4em; white-space: nowrap; }
@@ -387,9 +388,13 @@ dialog[open] ~ .tip { z-index: 60; }
 <div class="once">
   <div class="wrap">
     <p class="big-note">Prices update once a day.</p>
+    <div class="trying-note">
+      <p>You're using CoinGecko without a key. That works, but it's slower, and it can be busy.</p>
+      <button class="big" id="key-try" type="button">Add my free key</button>
+    </div>
     <div class="sample-note">
       <p class="big-note">These are sample prices.</p>
-      <p>They're made up, so you can look around. Add your free key to see real ones.</p>
+      <p>They're made up, because CoinGecko is busy right now. Real ones will load by themselves in a minute or two.</p>
       <button class="big" id="key-now" type="button">Add my free key</button>
     </div>
   </div>
@@ -420,9 +425,9 @@ dialog[open] ~ .tip { z-index: 60; }
     <div class="wrap">
       <form class="add" id="key" novalidate>
         <h2 id="key-h">Add your free CoinGecko key</h2>
-        <p class="note" id="key-why">The prices come from CoinGecko, and it needs a key. The key is free.</p>
+        <p class="note" id="key-why">The prices come from CoinGecko. A key is free, and makes it quick and reliable.</p>
         <p class="key-go"><a class="big" href="https://www.coingecko.com/en/api/pricing" target="_blank" rel="noreferrer">Get my free key</a><button class="ghost" id="key-skip" type="button">Skip for now</button><button class="ghost" id="key-file" type="button">Open a saved file</button></p>
-        <p class="note" id="skip-note">No key yet? Skip it and look around with made-up prices. You can add a key any time.</p>
+        <p class="note" id="skip-note">No key yet? Skip it for now. You still get real prices and can add your own coins, but it's slower. You can add a key any time.</p>
         <ol>
           <li>Press <b>Get my free key</b>. CoinGecko opens in a new tab. Create an account, or sign in.</li>
           <li><b>Always pick the free Demo plan ($0).</b> It's all this tracker needs. If you're asked to pay, you're on the wrong plan.</li>
@@ -579,6 +584,7 @@ dialog[open] ~ .tip { z-index: 60; }
 <footer class="foot">
   <div class="wrap">
     <p id="usage" ></p>
+    <p>Hodlfile is only a tracker to play with. It can't buy, sell or hold coins, and it isn't financial advice. Prices can be late or wrong.</p>
     <p>Price data by <a href="https://www.coingecko.com" target="_blank" rel="noreferrer">CoinGecko</a>. <span id="kept">Your coins are encrypted and stay in this browser.</span></p>
     <button id="key-change" type="button">Change CoinGecko key</button>
   </div>
@@ -589,7 +595,7 @@ dialog[open] ~ .tip { z-index: 60; }
 <div class="toast" id="toast" role="status" hidden></div>
 <script type="module">// samples
 const in_samples = (() => {
-// Made-up prices, so the page can be looked at before there is a CoinGecko key.
+// Made-up prices, so the page can still be looked at when CoinGecko is busy and there is no key.
 // Nothing here is real market data. The same seed gives the same shapes every time,
 // and the dates always run up to now.
 const HOUR = 3600e3, DAY = 86400e3, HOURS = 366 * 24;
@@ -816,6 +822,7 @@ function warnings(data) {
   const out = [];
   for (const row of data.rows) {
     const coin = row.coin && data.coins[row.coin];
+    if (row.due) continue;
     if (!Number.isFinite(coin?.price)) { out.push({ ticker: row.ticker, line: row.line, title: 'No price found', text: 'CoinGecko has no current price for this one, so it counts as zero in every total.' }); continue; }
     const value = Number(row.units) * coin.price;
     if (data.pricesAt - coin.updated > DAY) out.push({ ticker: row.ticker, line: row.line, title: 'Price has stopped moving', text: `Last priced on ${new Date(coin.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Trading may have ended.` });
@@ -1405,6 +1412,7 @@ const LIMITS = {
   stopAt: 2000,   // a safety stop far above normal use (about 60 a month)
   every: DAY,     // the shortest time between two updates
   spacing: 800,   // gap in ms between any two calls (75 a minute, the plan allows 100)
+  burst: 5, window: 62e3, // without a key CoinGecko allows about 5 calls a minute
 };
 const BENCHMARKS = ['bitcoin', 'ethereum'];
 const FIAT = ['usd', 'eur', 'gbp'];
@@ -1450,6 +1458,8 @@ class Gecko {
     if (key !== this.key) { this.failures = {}; this.refused = false; }
     this.key = key;
   }
+  // Before there is a key, CoinGecko can still be used without one. It is slower.
+  get keyless() { return !this.key && !!this.trying; }
   keyState() { return !this.key ? 'missing' : this.refused ? 'refused' : 'saved'; }
   // Tries a key before it is saved. The ping address is the one that turns wrong keys away.
   checkKey(key) {
@@ -1478,26 +1488,35 @@ class Gecko {
     return run;
   }
   async send(path, retry = true, key = this.key) {
-    if (!key) throw new Error('Add your free CoinGecko key first.');
+    if (!key && !this.keyless) throw new Error('Add your free CoinGecko key first.');
+    const busy = 'CoinGecko is busy. Try again in a minute, or add your free key.';
     if (this.usageNow().calls >= LIMITS.stopAt) {
       throw new Error(`Paused at ${LIMITS.stopAt.toLocaleString('en')} CoinGecko calls this month, to stay inside the free plan.`);
     }
-    const wait = this.lastCall + this.spacing - this.now();
+    const recent = (this.usageNow().recent ?? []).filter((t) => t > this.now() - LIMITS.window && t <= this.now());
+    const full = !key && recent.length >= LIMITS.burst ? recent.at(-LIMITS.burst) + LIMITS.window : 0;
+    const wait = Math.max(this.lastCall + this.spacing, full) - this.now();
     if (wait > 0) await sleep(wait);
     this.lastCall = this.now();
     let res;
     try {
       res = await this.fetchImpl(BASE + path, {
-        headers: { accept: 'application/json', 'x-cg-demo-api-key': key },
+        headers: { accept: 'application/json', ...(key && { 'x-cg-demo-api-key': key }) },
         signal: AbortSignal.timeout(20000),
       });
-    } catch {
-      throw new Error('Could not reach CoinGecko. Check the internet connection.');
-    }
+    } catch { res = null; }
     const u = this.usageNow();
     u.calls++; u.dayCalls++; // counts failures too, which errs on the safe side
+    u.recent = [...recent, this.lastCall].slice(-LIMITS.burst);
     this.vault.saveJson('usage', u);
-    if (res.status === 429 && retry) {
+    if (!res) {
+      if (key) throw new Error('Could not reach CoinGecko. Check the internet connection.');
+      // Without a key, browsers hide CoinGecko's "slow down" answer and it looks like a lost connection.
+      if (!retry || !this.markets.at || globalThis.navigator?.onLine === false) throw new Error(busy);
+      await sleep(LIMITS.window);
+      return this.send(path, false, key);
+    }
+    if (res.status === 429 && retry && (key || this.markets.at)) { // with nothing to show yet, don't make people wait
       const after = Math.min(Number(res.headers.get('retry-after')) || 30, 60);
       this.log(`CoinGecko asked us to slow down, waiting ${after}s`);
       await sleep(after * 1000 * (this.spacing ? 1 : 0));
@@ -1506,7 +1525,7 @@ class Gecko {
     const no = res.status === 401 || res.status === 403;
     if (key === this.key) this.refused = no;
     if (!res.ok) {
-      const err = new Error(res.status === 429 ? 'CoinGecko is busy and asked us to wait.'
+      const err = new Error(res.status === 429 ? key ? 'CoinGecko is busy and asked us to wait.' : busy
         : no ? 'CoinGecko did not accept the API key.'
         : `CoinGecko returned an error (${res.status}).`);
       err.status = res.status;
@@ -1583,7 +1602,8 @@ class Gecko {
     return false;
   }
   // Runs in the background, biggest holdings first. Safe to call on every request.
-  startBackfill(ids) {
+  // last() is one more job to do afterwards, when calls are scarce.
+  startBackfill(ids, last = async () => {}) {
     if (this.backfill.running) return;
     const queue = [...new Set([...ids, ...BENCHMARKS])].filter((id) => this.markets.coins[id] && this.needsHistory(id));
     if (!queue.length || (this.backfillFailedAt && this.now() - this.backfillFailedAt < HOUR / 12)) return;
@@ -1601,6 +1621,7 @@ class Gecko {
           this.vault.saveJson('history', this.history);
           this.backfill.done++;
         }
+        await last();
       } catch (e) {
         this.backfillFailedAt = this.now();
         this.error = e.message;
@@ -1878,18 +1899,21 @@ async function refreshPrices() {
     gecko.error = null;
     const n = names(), rows = parseList(list()).rows, id = (r) => n[r.ticker]?.id;
     await attempt(() => gecko.refreshPrices(rows.map(id).filter(Boolean)));
-    await attempt(() => gecko.guard('rates', () => gecko.refreshRates()));
+    // Without a key only a few calls fit in a minute, so the graphs come before the exchange rates.
+    const later = gecko.keyless && rows.some((r) => id(r) && gecko.markets.coins[id(r)] && gecko.needsHistory(id(r)));
+    if (!later && gecko.markets.at) await attempt(() => gecko.guard('rates', () => gecko.refreshRates()));
     const worth = (r) => Number(r.units) * (gecko.markets.coins[id(r)]?.price ?? 0);
-    if (!error) gecko.startBackfill([...rows].sort((a, b) => worth(b) - worth(a)).map(id).filter(Boolean));
+    if (!error) gecko.startBackfill([...rows].sort((a, b) => worth(b) - worth(a)).map(id).filter(Boolean), later ? () => gecko.refreshRates() : undefined);
   });
   return error;
 }
 
-async function portfolio({ local, sample }) {
+async function portfolio({ local, skipped }) {
   await ready;
+  if (!!gecko.trying !== skipped) { gecko.trying = skipped; gecko.failures = {}; } // Skip was pressed: use CoinGecko without a key, straight away
   const error = local ? (await store.sync(), null) : await refreshPrices();
-  // No key yet and nothing saved: the page can still be looked at, with sample prices.
-  const from = sample && !gecko.markets.at ? SAMPLES : gecko;
+  // CoinGecko is busy and nothing is saved yet: the page can still be looked at, with sample prices.
+  const from = gecko.keyless && !gecko.markets.at ? SAMPLES : gecko;
   const end = from.markets.at || Date.now(), n = names(), usage = gecko.usageNow();
   const dates = Array.from({ length: 367 }, (_, i) => new Date((Math.floor(end / DAY) - 366 + i) * DAY).toISOString().slice(0, 10));
   const coins = Object.fromEntries(Object.entries(from.markets.coins).map(([id, c]) => {
@@ -1898,8 +1922,10 @@ async function portfolio({ local, sample }) {
   }));
   return {
     sample: from === SAMPLES,
+    trying: gecko.keyless && from !== SAMPLES,
     key: gecko.keyState(),
-    rows: parseList(list()).rows.map((r) => ({ ...r, coin: coins[n[r.ticker]?.id] ? n[r.ticker].id : null })),
+    // due: a coin that was only just added, so its price has not been asked for yet
+    rows: parseList(list()).rows.map((r) => { const id = n[r.ticker]?.id; return { ...r, coin: coins[id] ? id : null, due: !!id && !coins[id] && !(gecko.markets.asked ?? []).includes(id) }; }),
     coins, dates, logos: logos(Object.entries(coins).map(([id, c]) => ({ id, image: c.image }))),
     pricesAt: from.markets.at || null,
     nextUpdateAt: from === SAMPLES ? Date.now() + DAY : gecko.nextUpdateAt(),
@@ -1951,7 +1977,7 @@ const fromFile = (job) => async (...args) => {
     if (!sound(content)) return { error: WHY.other };
     await fill(content);
     await file.link(link);
-    return { coins: parseList(content.coins).rows.length, savedAt: content.savedAt };
+    return { coins: parseList(content.coins).rows.length, savedAt: content.savedAt, key: !!content.key };
   } catch (e) { return e.name === 'AbortError' ? { cancelled: true } : { error: WHY[e.kind] ?? 'The file could not be read.' }; }
 };
 const picked = (job) => async (...args) => { await ready; try { return { state: await job(...args) }; } catch (e) { return e.name === 'AbortError' ? { cancelled: true } : { error: 'The file could not be saved there. Try another folder.' }; } };
@@ -2090,14 +2116,15 @@ async function load({ local = false, asked = false } = {}) {
   document.body.classList.add('loading');
   const before = state.data?.pricesAt;
   try {
-    const data = await portfolio({ local, sample: !!localStorage.getItem('portfolio-skip-key') });
+    const data = await portfolio({ local, skipped: !!localStorage.getItem('portfolio-skip-key') });
     addLogos(data.logos);
     state.data = data;
     render();
-    if (asked && data.sample) return toast('These are sample prices. Add your free key to see today\'s.');
-    if (asked && data.key !== 'saved') return $('key').elements.key.focus();
-    if (asked) toast(data.error ? data.error : data.pricesAt !== before ? 'New prices are in.' : `Prices update once a day. You have the latest, from ${clock.format(data.pricesAt)} ${dayName(data.pricesAt)}.`);
     clearTimeout(polling);
+    if (data.sample) polling = setTimeout(load, 65e3); // CoinGecko was busy, so try again by itself
+    if (asked && data.sample) return toast('CoinGecko is still busy. Real prices will load by themselves when it answers.');
+    if (asked && data.key !== 'saved' && !data.trying) return $('key').elements.key.focus();
+    if (asked) toast(data.error ? data.error : data.pricesAt !== before ? 'New prices are in.' : `Prices update once a day. You have the latest, from ${clock.format(data.pricesAt)} ${dayName(data.pricesAt)}.`);
     if (data.history.running) polling = setTimeout(() => load({ local: true }), 2000);
   } catch (e) {
     notice(e.message);
@@ -2114,27 +2141,30 @@ function render() {
   const { data } = state;
   document.body.classList.toggle('empty', !data?.pricesAt || !data.rows.length);
   document.body.classList.toggle('no-coins', !data?.rows.length);
-  const looking = !!data?.sample, noKey = !!data?.key && data.key !== 'saved';
-  if (noKey && !looking) openKey(data.key); else if (!keyAsked) $('key-box').hidden = true;
-  document.body.classList.toggle('no-key', noKey && !looking);
+  const looking = !!data?.sample, trying = !!data?.trying, noKey = !!data?.key && data.key !== 'saved', stuck = noKey && !looking && !trying;
+  if (stuck) openKey(data.key); else if (!keyAsked) $('key-box').hidden = true;
+  document.body.classList.toggle('no-key', stuck);
+  document.body.classList.toggle('trying', trying);
   document.body.classList.toggle('looking', looking);
   $('key-change').textContent = noKey ? 'Add CoinGecko key' : 'Change CoinGecko key';
-  if (noKey) data.error = ''; // the box above says what to do
+  if (noKey && !trying) data.error = ''; // the box above says what to do
   if (data?.pricesAt && !data.rows.length) { notice(data.error); document.title = 'Hodlfile'; return; }
   if (!data?.pricesAt) { notice(noKey ? '' : data?.error || 'No prices yet.'); return; }
+  const rated = (key) => key === 'btc' || !!data.rates[key];
+  if (!rated(state.currency)) state.currency = 'usd'; // never show one currency's sign on another's numbers
   const sum = state.sum = summarise(data, state.range, state.currency);
   const waiting = needsDaily(sum.range) && data.rows.some((r) => r.coin && !data.coins[r.coin].daily);
-  notice(data.error || (data.history.running ? `Loading a year of past prices, coin ${data.history.done + 1} of ${data.history.total}. This happens once per coin.` : ''));
+  notice(data.error || (data.history.running && data.history.done < data.history.total ? `Loading a year of past prices, coin ${data.history.done + 1} of ${data.history.total}. This happens once per coin.` : ''));
   document.body.classList.toggle('partial', waiting && data.history.running);
 
-  mark('ranges', state.range); mark('currencies', state.currency); mark('styles', state.style);
+  mark('ranges', state.range); mark('currencies', state.currency); for (const b of $('currencies').children) b.disabled = !rated(b.dataset.key); mark('styles', state.style);
   for (const b of $('ranges').children) { const v = b.dataset.key === state.range ? sum : summarise(data, b.dataset.key, state.currency); b.lastChild.textContent = pct(v.pct); b.lastChild.className = tone(v.pct); }
 
   countTo(sum.now);
   $('moved').replaceChildren(move(sum.change, `${money(Math.abs(sum.change))} ${sum.change >= 0 ? 'up' : 'down'}`), h('span', {}, `${pct(sum.pct)} in the past ${sum.range.words}`));
   if (looking) $('asof').textContent = `${coinCount(data.rows.length)}. Made-up sample prices.`;
   else $('asof').textContent = `${coinCount(data.rows.length)}. Last update: ${clock.format(data.pricesAt)} ${dayName(data.pricesAt)}.`;
-  if (data.usage) $('usage').textContent = `${num(data.usage.month)} CoinGecko calls used by this tracker this month, out of ${num(data.usage.limit)} free. One update a day uses about 2.`;
+  if (data.usage) $('usage').textContent = trying ? `${num(data.usage.month)} CoinGecko calls used by this tracker this month, without a key.` : `${num(data.usage.month)} CoinGecko calls used by this tracker this month, out of ${num(data.usage.limit)} free. One update a day uses about 2.`;
   document.title = `${money(sum.now)} | Hodlfile`;
 
   drawTape(sum); drawValue(sum); drawMap(sum); drawMovers(sum); drawVersus(sum); drawRisk(); drawMore();
@@ -2253,7 +2283,7 @@ function tableRow(r) {
   const none = h('span', { class: 'none' }, 'None');
   const share = h('span', { class: 'share' }, h('i')); share.firstChild.style.width = `${Math.max(1, r.share * 100)}%`;
   return h('tr', { 'data-line': r.line },
-    h('th', { scope: 'row', class: 'c-ticker' }, h('button', { type: 'button', class: 'coin-link', onclick: () => openCoin(r.line) }, logo(r, 36), h('span', {}, h('b', {}, r.ticker), h('small', {}, r.coin?.name ?? 'No price found')))),
+    h('th', { scope: 'row', class: 'c-ticker' }, h('button', { type: 'button', class: 'coin-link', onclick: () => openCoin(r.line) }, logo(r, 36), h('span', {}, h('b', {}, r.ticker), h('small', {}, r.coin?.name ?? (r.due ? 'Price on its way' : 'No price found'))))),
     h('td', { class: 'c-price' }, r.coin ? bare(price(r.price)) : none),
     h('td', { class: 'c-pct' }, r.pct === null ? none.cloneNode(true) : move(r.pct, pct(r.pct))),
     h('td', { class: 'c-change' }, r.change === null ? none.cloneNode(true) : bare(signed(r.change))),
@@ -2311,16 +2341,23 @@ const setBalance = (r, expected, input) => act('units', { line: r.line, ticker: 
 let keyAsked = false; // opened from the bottom of the page, to swap a key that works
 function openKey(why) {
   $('key-h').textContent = why === 'missing' ? 'Add your free CoinGecko key' : why === 'refused' ? 'CoinGecko refused your key' : 'Change your CoinGecko key';
-  $('key-why').textContent = why === 'missing' ? 'The prices come from CoinGecko, and it needs a key. The key is free.'
+  $('key-why').textContent = why === 'missing' ? 'The prices come from CoinGecko. A key is free, and makes it quick and reliable.'
     : why === 'refused' ? 'It may have been deleted, or changed on their site. Paste in a new one to keep prices updating.'
     : 'The new key is checked first. If it works, it replaces the one you have now.';
-  $('key-cancel').hidden = why !== 'saved' && !state.data?.sample;
+  $('key-cancel').hidden = why !== 'saved' && !state.data?.sample && !state.data?.trying;
   $('key-skip').hidden = $('key-file').hidden = $('skip-note').hidden = !!state.data?.pricesAt; // only when there is nothing to look at yet
   $('key-box').hidden = false;
 }
 function closeKey() { keyAsked = false; $('key-box').hidden = true; $('key').reset(); $('key-said').textContent = ''; }
-for (const id of ['key-change', 'key-now']) $(id).addEventListener('click', () => { keyAsked = true; openKey(state.data?.key ?? 'saved'); $('key-box').scrollIntoView({ block: 'start' }); $('key').elements.key.focus({ preventScroll: true }); });
-$('key-skip').addEventListener('click', async () => { localStorage.setItem('portfolio-skip-key', '1'); closeKey(); await load({ local: true }); scrollTo({ top: 0 }); });
+for (const id of ['key-change', 'key-now', 'key-try']) $(id).addEventListener('click', () => { keyAsked = true; openKey(state.data?.key ?? 'saved'); $('key-box').scrollIntoView({ block: 'start' }); $('key').elements.key.focus({ preventScroll: true }); });
+$('key-skip').addEventListener('click', async (e) => {
+  localStorage.setItem('portfolio-skip-key', '1');
+  e.target.disabled = true; $('key-said').textContent = ''; e.target.textContent = 'Getting prices...';
+  await load();
+  e.target.disabled = false; e.target.textContent = 'Skip for now';
+  closeKey();
+  scrollTo({ top: 0 });
+});
 $('key-cancel').addEventListener('click', closeKey);
 $('key').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -2354,7 +2391,7 @@ async function findCoin(all = false) {
   if (problem) { problem[0].focus(); return say(problem[1]); }
   const { q, amount } = addForm.elements, button = addForm.querySelector('[type=submit]');
   button.disabled = true;
-  say('Searching...');
+  say(state.data?.trying ? 'Searching. Without a key this can take up to a minute.' : 'Searching...');
   try {
     const found = await find(q.value, all);
     addLogos(found.logos);
@@ -2372,7 +2409,7 @@ async function addCoin(c) {
   const done = await act('add', { id: c.id, amount: addForm.elements.amount.value });
   if (done.error) return say(done.error);
   addForm.reset();
-  say(`Saved. Getting the price of ${done.name}...`);
+  say(`Saved. Getting the price of ${done.name}...${state.data?.trying ? ' Without a key this can take up to a minute.' : ''}`);
   await load();
   results.replaceChildren();
   document.querySelector(`tr[data-line="${done.line}"]`)?.classList.add('just-saved');
@@ -2536,10 +2573,11 @@ $('file-stop').addEventListener('click', async () => { await files.stop(); toast
 async function loadFile(opening) {
   const done = await opening;
   if (done.error || done.cancelled) return done;
-  localStorage.removeItem('portfolio-skip-key');
+  const skipped = localStorage.getItem('portfolio-skip-key'), skip = (on) => (on ? localStorage.setItem('portfolio-skip-key', '1') : localStorage.removeItem('portfolio-skip-key'));
+  skip(!done.key); // a file saved before there was a key works without one too
   closeKey();
   await load();
-  toast(`${coinCount(done.coins)} loaded from your file.`, { label: 'Undo', run: async () => { await files.undo(); await load(); toast('Your coins are back to how they were.'); } });
+  toast(`${coinCount(done.coins)} loaded from your file.`, { label: 'Undo', run: async () => { await files.undo(); skip(skipped); await load(); toast('Your coins are back to how they were.'); } });
   return done;
 }
 async function openFile() {

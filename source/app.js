@@ -63,14 +63,15 @@ async function load({ local = false, asked = false } = {}) {
   document.body.classList.add('loading');
   const before = state.data?.pricesAt;
   try {
-    const data = await portfolio({ local, sample: !!localStorage.getItem('portfolio-skip-key') });
+    const data = await portfolio({ local, skipped: !!localStorage.getItem('portfolio-skip-key') });
     addLogos(data.logos);
     state.data = data;
     render();
-    if (asked && data.sample) return toast('These are sample prices. Add your free key to see today\'s.');
-    if (asked && data.key !== 'saved') return $('key').elements.key.focus();
-    if (asked) toast(data.error ? data.error : data.pricesAt !== before ? 'New prices are in.' : `Prices update once a day. You have the latest, from ${clock.format(data.pricesAt)} ${dayName(data.pricesAt)}.`);
     clearTimeout(polling);
+    if (data.sample) polling = setTimeout(load, 65e3); // CoinGecko was busy, so try again by itself
+    if (asked && data.sample) return toast('CoinGecko is still busy. Real prices will load by themselves when it answers.');
+    if (asked && data.key !== 'saved' && !data.trying) return $('key').elements.key.focus();
+    if (asked) toast(data.error ? data.error : data.pricesAt !== before ? 'New prices are in.' : `Prices update once a day. You have the latest, from ${clock.format(data.pricesAt)} ${dayName(data.pricesAt)}.`);
     if (data.history.running) polling = setTimeout(() => load({ local: true }), 2000);
   } catch (e) {
     notice(e.message);
@@ -87,27 +88,30 @@ function render() {
   const { data } = state;
   document.body.classList.toggle('empty', !data?.pricesAt || !data.rows.length);
   document.body.classList.toggle('no-coins', !data?.rows.length);
-  const looking = !!data?.sample, noKey = !!data?.key && data.key !== 'saved';
-  if (noKey && !looking) openKey(data.key); else if (!keyAsked) $('key-box').hidden = true;
-  document.body.classList.toggle('no-key', noKey && !looking);
+  const looking = !!data?.sample, trying = !!data?.trying, noKey = !!data?.key && data.key !== 'saved', stuck = noKey && !looking && !trying;
+  if (stuck) openKey(data.key); else if (!keyAsked) $('key-box').hidden = true;
+  document.body.classList.toggle('no-key', stuck);
+  document.body.classList.toggle('trying', trying);
   document.body.classList.toggle('looking', looking);
   $('key-change').textContent = noKey ? 'Add CoinGecko key' : 'Change CoinGecko key';
-  if (noKey) data.error = ''; // the box above says what to do
+  if (noKey && !trying) data.error = ''; // the box above says what to do
   if (data?.pricesAt && !data.rows.length) { notice(data.error); document.title = 'Hodlfile'; return; }
   if (!data?.pricesAt) { notice(noKey ? '' : data?.error || 'No prices yet.'); return; }
+  const rated = (key) => key === 'btc' || !!data.rates[key];
+  if (!rated(state.currency)) state.currency = 'usd'; // never show one currency's sign on another's numbers
   const sum = state.sum = summarise(data, state.range, state.currency);
   const waiting = needsDaily(sum.range) && data.rows.some((r) => r.coin && !data.coins[r.coin].daily);
-  notice(data.error || (data.history.running ? `Loading a year of past prices, coin ${data.history.done + 1} of ${data.history.total}. This happens once per coin.` : ''));
+  notice(data.error || (data.history.running && data.history.done < data.history.total ? `Loading a year of past prices, coin ${data.history.done + 1} of ${data.history.total}. This happens once per coin.` : ''));
   document.body.classList.toggle('partial', waiting && data.history.running);
 
-  mark('ranges', state.range); mark('currencies', state.currency); mark('styles', state.style);
+  mark('ranges', state.range); mark('currencies', state.currency); for (const b of $('currencies').children) b.disabled = !rated(b.dataset.key); mark('styles', state.style);
   for (const b of $('ranges').children) { const v = b.dataset.key === state.range ? sum : summarise(data, b.dataset.key, state.currency); b.lastChild.textContent = pct(v.pct); b.lastChild.className = tone(v.pct); }
 
   countTo(sum.now);
   $('moved').replaceChildren(move(sum.change, `${money(Math.abs(sum.change))} ${sum.change >= 0 ? 'up' : 'down'}`), h('span', {}, `${pct(sum.pct)} in the past ${sum.range.words}`));
   if (looking) $('asof').textContent = `${coinCount(data.rows.length)}. Made-up sample prices.`;
   else $('asof').textContent = `${coinCount(data.rows.length)}. Last update: ${clock.format(data.pricesAt)} ${dayName(data.pricesAt)}.`;
-  if (data.usage) $('usage').textContent = `${num(data.usage.month)} CoinGecko calls used by this tracker this month, out of ${num(data.usage.limit)} free. One update a day uses about 2.`;
+  if (data.usage) $('usage').textContent = trying ? `${num(data.usage.month)} CoinGecko calls used by this tracker this month, without a key.` : `${num(data.usage.month)} CoinGecko calls used by this tracker this month, out of ${num(data.usage.limit)} free. One update a day uses about 2.`;
   document.title = `${money(sum.now)} | Hodlfile`;
 
   drawTape(sum); drawValue(sum); drawMap(sum); drawMovers(sum); drawVersus(sum); drawRisk(); drawMore();
@@ -226,7 +230,7 @@ function tableRow(r) {
   const none = h('span', { class: 'none' }, 'None');
   const share = h('span', { class: 'share' }, h('i')); share.firstChild.style.width = `${Math.max(1, r.share * 100)}%`;
   return h('tr', { 'data-line': r.line },
-    h('th', { scope: 'row', class: 'c-ticker' }, h('button', { type: 'button', class: 'coin-link', onclick: () => openCoin(r.line) }, logo(r, 36), h('span', {}, h('b', {}, r.ticker), h('small', {}, r.coin?.name ?? 'No price found')))),
+    h('th', { scope: 'row', class: 'c-ticker' }, h('button', { type: 'button', class: 'coin-link', onclick: () => openCoin(r.line) }, logo(r, 36), h('span', {}, h('b', {}, r.ticker), h('small', {}, r.coin?.name ?? (r.due ? 'Price on its way' : 'No price found'))))),
     h('td', { class: 'c-price' }, r.coin ? bare(price(r.price)) : none),
     h('td', { class: 'c-pct' }, r.pct === null ? none.cloneNode(true) : move(r.pct, pct(r.pct))),
     h('td', { class: 'c-change' }, r.change === null ? none.cloneNode(true) : bare(signed(r.change))),
@@ -284,16 +288,23 @@ const setBalance = (r, expected, input) => act('units', { line: r.line, ticker: 
 let keyAsked = false; // opened from the bottom of the page, to swap a key that works
 function openKey(why) {
   $('key-h').textContent = why === 'missing' ? 'Add your free CoinGecko key' : why === 'refused' ? 'CoinGecko refused your key' : 'Change your CoinGecko key';
-  $('key-why').textContent = why === 'missing' ? 'The prices come from CoinGecko, and it needs a key. The key is free.'
+  $('key-why').textContent = why === 'missing' ? 'The prices come from CoinGecko. A key is free, and makes it quick and reliable.'
     : why === 'refused' ? 'It may have been deleted, or changed on their site. Paste in a new one to keep prices updating.'
     : 'The new key is checked first. If it works, it replaces the one you have now.';
-  $('key-cancel').hidden = why !== 'saved' && !state.data?.sample;
+  $('key-cancel').hidden = why !== 'saved' && !state.data?.sample && !state.data?.trying;
   $('key-skip').hidden = $('key-file').hidden = $('skip-note').hidden = !!state.data?.pricesAt; // only when there is nothing to look at yet
   $('key-box').hidden = false;
 }
 function closeKey() { keyAsked = false; $('key-box').hidden = true; $('key').reset(); $('key-said').textContent = ''; }
-for (const id of ['key-change', 'key-now']) $(id).addEventListener('click', () => { keyAsked = true; openKey(state.data?.key ?? 'saved'); $('key-box').scrollIntoView({ block: 'start' }); $('key').elements.key.focus({ preventScroll: true }); });
-$('key-skip').addEventListener('click', async () => { localStorage.setItem('portfolio-skip-key', '1'); closeKey(); await load({ local: true }); scrollTo({ top: 0 }); });
+for (const id of ['key-change', 'key-now', 'key-try']) $(id).addEventListener('click', () => { keyAsked = true; openKey(state.data?.key ?? 'saved'); $('key-box').scrollIntoView({ block: 'start' }); $('key').elements.key.focus({ preventScroll: true }); });
+$('key-skip').addEventListener('click', async (e) => {
+  localStorage.setItem('portfolio-skip-key', '1');
+  e.target.disabled = true; $('key-said').textContent = ''; e.target.textContent = 'Getting prices...';
+  await load();
+  e.target.disabled = false; e.target.textContent = 'Skip for now';
+  closeKey();
+  scrollTo({ top: 0 });
+});
 $('key-cancel').addEventListener('click', closeKey);
 $('key').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -327,7 +338,7 @@ async function findCoin(all = false) {
   if (problem) { problem[0].focus(); return say(problem[1]); }
   const { q, amount } = addForm.elements, button = addForm.querySelector('[type=submit]');
   button.disabled = true;
-  say('Searching...');
+  say(state.data?.trying ? 'Searching. Without a key this can take up to a minute.' : 'Searching...');
   try {
     const found = await find(q.value, all);
     addLogos(found.logos);
@@ -345,7 +356,7 @@ async function addCoin(c) {
   const done = await act('add', { id: c.id, amount: addForm.elements.amount.value });
   if (done.error) return say(done.error);
   addForm.reset();
-  say(`Saved. Getting the price of ${done.name}...`);
+  say(`Saved. Getting the price of ${done.name}...${state.data?.trying ? ' Without a key this can take up to a minute.' : ''}`);
   await load();
   results.replaceChildren();
   document.querySelector(`tr[data-line="${done.line}"]`)?.classList.add('just-saved');
@@ -509,10 +520,11 @@ $('file-stop').addEventListener('click', async () => { await files.stop(); toast
 async function loadFile(opening) {
   const done = await opening;
   if (done.error || done.cancelled) return done;
-  localStorage.removeItem('portfolio-skip-key');
+  const skipped = localStorage.getItem('portfolio-skip-key'), skip = (on) => (on ? localStorage.setItem('portfolio-skip-key', '1') : localStorage.removeItem('portfolio-skip-key'));
+  skip(!done.key); // a file saved before there was a key works without one too
   closeKey();
   await load();
-  toast(`${coinCount(done.coins)} loaded from your file.`, { label: 'Undo', run: async () => { await files.undo(); await load(); toast('Your coins are back to how they were.'); } });
+  toast(`${coinCount(done.coins)} loaded from your file.`, { label: 'Undo', run: async () => { await files.undo(); skip(skipped); await load(); toast('Your coins are back to how they were.'); } });
   return done;
 }
 async function openFile() {

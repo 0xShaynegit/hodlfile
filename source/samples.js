@@ -1,4 +1,4 @@
-// Made-up prices, so the page can be looked at before there is a CoinGecko key.
+// Made-up prices, so the page can still be looked at when CoinGecko is busy and there is no key.
 // Nothing here is real market data. The same seed gives the same shapes every time,
 // and the dates always run up to now.
 const HOUR = 3600e3, DAY = 86400e3, HOURS = 366 * 24;

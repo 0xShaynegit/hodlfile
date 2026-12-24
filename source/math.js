@@ -182,6 +182,7 @@ export function warnings(data) {
   const out = [];
   for (const row of data.rows) {
     const coin = row.coin && data.coins[row.coin];
+    if (row.due) continue;
     if (!Number.isFinite(coin?.price)) { out.push({ ticker: row.ticker, line: row.line, title: 'No price found', text: 'CoinGecko has no current price for this one, so it counts as zero in every total.' }); continue; }
     const value = Number(row.units) * coin.price;
     if (data.pricesAt - coin.updated > DAY) out.push({ ticker: row.ticker, line: row.line, title: 'Price has stopped moving', text: `Last priced on ${new Date(coin.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. Trading may have ended.` });

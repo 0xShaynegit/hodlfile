@@ -12,6 +12,7 @@ export const LIMITS = {
   stopAt: 2000,   // a safety stop far above normal use (about 60 a month)
   every: DAY,     // the shortest time between two updates
   spacing: 800,   // gap in ms between any two calls (75 a minute, the plan allows 100)
+  burst: 5, window: 62e3, // without a key CoinGecko allows about 5 calls a minute
 };
 const BENCHMARKS = ['bitcoin', 'ethereum'];
 const FIAT = ['usd', 'eur', 'gbp'];
@@ -57,6 +58,8 @@ export class Gecko {
     if (key !== this.key) { this.failures = {}; this.refused = false; }
     this.key = key;
   }
+  // Before there is a key, CoinGecko can still be used without one. It is slower.
+  get keyless() { return !this.key && !!this.trying; }
   keyState() { return !this.key ? 'missing' : this.refused ? 'refused' : 'saved'; }
   // Tries a key before it is saved. The ping address is the one that turns wrong keys away.
   checkKey(key) {
@@ -85,26 +88,35 @@ export class Gecko {
     return run;
   }
   async send(path, retry = true, key = this.key) {
-    if (!key) throw new Error('Add your free CoinGecko key first.');
+    if (!key && !this.keyless) throw new Error('Add your free CoinGecko key first.');
+    const busy = 'CoinGecko is busy. Try again in a minute, or add your free key.';
     if (this.usageNow().calls >= LIMITS.stopAt) {
       throw new Error(`Paused at ${LIMITS.stopAt.toLocaleString('en')} CoinGecko calls this month, to stay inside the free plan.`);
     }
-    const wait = this.lastCall + this.spacing - this.now();
+    const recent = (this.usageNow().recent ?? []).filter((t) => t > this.now() - LIMITS.window && t <= this.now());
+    const full = !key && recent.length >= LIMITS.burst ? recent.at(-LIMITS.burst) + LIMITS.window : 0;
+    const wait = Math.max(this.lastCall + this.spacing, full) - this.now();
     if (wait > 0) await sleep(wait);
     this.lastCall = this.now();
     let res;
     try {
       res = await this.fetchImpl(BASE + path, {
-        headers: { accept: 'application/json', 'x-cg-demo-api-key': key },
+        headers: { accept: 'application/json', ...(key && { 'x-cg-demo-api-key': key }) },
         signal: AbortSignal.timeout(20000),
       });
-    } catch {
-      throw new Error('Could not reach CoinGecko. Check the internet connection.');
-    }
+    } catch { res = null; }
     const u = this.usageNow();
     u.calls++; u.dayCalls++; // counts failures too, which errs on the safe side
+    u.recent = [...recent, this.lastCall].slice(-LIMITS.burst);
     this.vault.saveJson('usage', u);
-    if (res.status === 429 && retry) {
+    if (!res) {
+      if (key) throw new Error('Could not reach CoinGecko. Check the internet connection.');
+      // Without a key, browsers hide CoinGecko's "slow down" answer and it looks like a lost connection.
+      if (!retry || !this.markets.at || globalThis.navigator?.onLine === false) throw new Error(busy);
+      await sleep(LIMITS.window);
+      return this.send(path, false, key);
+    }
+    if (res.status === 429 && retry && (key || this.markets.at)) { // with nothing to show yet, don't make people wait
       const after = Math.min(Number(res.headers.get('retry-after')) || 30, 60);
       this.log(`CoinGecko asked us to slow down, waiting ${after}s`);
       await sleep(after * 1000 * (this.spacing ? 1 : 0));
@@ -113,7 +125,7 @@ export class Gecko {
     const no = res.status === 401 || res.status === 403;
     if (key === this.key) this.refused = no;
     if (!res.ok) {
-      const err = new Error(res.status === 429 ? 'CoinGecko is busy and asked us to wait.'
+      const err = new Error(res.status === 429 ? key ? 'CoinGecko is busy and asked us to wait.' : busy
         : no ? 'CoinGecko did not accept the API key.'
         : `CoinGecko returned an error (${res.status}).`);
       err.status = res.status;
@@ -190,7 +202,8 @@ export class Gecko {
     return false;
   }
   // Runs in the background, biggest holdings first. Safe to call on every request.
-  startBackfill(ids) {
+  // last() is one more job to do afterwards, when calls are scarce.
+  startBackfill(ids, last = async () => {}) {
     if (this.backfill.running) return;
     const queue = [...new Set([...ids, ...BENCHMARKS])].filter((id) => this.markets.coins[id] && this.needsHistory(id));
     if (!queue.length || (this.backfillFailedAt && this.now() - this.backfillFailedAt < HOUR / 12)) return;
@@ -208,6 +221,7 @@ export class Gecko {
           this.vault.saveJson('history', this.history);
           this.backfill.done++;
         }
+        await last();
       } catch (e) {
         this.backfillFailedAt = this.now();
         this.error = e.message;

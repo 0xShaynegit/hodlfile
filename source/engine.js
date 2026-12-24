@@ -32,18 +32,21 @@ async function refreshPrices() {
     gecko.error = null;
     const n = names(), rows = parseList(list()).rows, id = (r) => n[r.ticker]?.id;
     await attempt(() => gecko.refreshPrices(rows.map(id).filter(Boolean)));
-    await attempt(() => gecko.guard('rates', () => gecko.refreshRates()));
+    // Without a key only a few calls fit in a minute, so the graphs come before the exchange rates.
+    const later = gecko.keyless && rows.some((r) => id(r) && gecko.markets.coins[id(r)] && gecko.needsHistory(id(r)));
+    if (!later && gecko.markets.at) await attempt(() => gecko.guard('rates', () => gecko.refreshRates()));
     const worth = (r) => Number(r.units) * (gecko.markets.coins[id(r)]?.price ?? 0);
-    if (!error) gecko.startBackfill([...rows].sort((a, b) => worth(b) - worth(a)).map(id).filter(Boolean));
+    if (!error) gecko.startBackfill([...rows].sort((a, b) => worth(b) - worth(a)).map(id).filter(Boolean), later ? () => gecko.refreshRates() : undefined);
   });
   return error;
 }
 
-export async function portfolio({ local, sample }) {
+export async function portfolio({ local, skipped }) {
   await ready;
+  if (!!gecko.trying !== skipped) { gecko.trying = skipped; gecko.failures = {}; } // Skip was pressed: use CoinGecko without a key, straight away
   const error = local ? (await store.sync(), null) : await refreshPrices();
-  // No key yet and nothing saved: the page can still be looked at, with sample prices.
-  const from = sample && !gecko.markets.at ? SAMPLES : gecko;
+  // CoinGecko is busy and nothing is saved yet: the page can still be looked at, with sample prices.
+  const from = gecko.keyless && !gecko.markets.at ? SAMPLES : gecko;
   const end = from.markets.at || Date.now(), n = names(), usage = gecko.usageNow();
   const dates = Array.from({ length: 367 }, (_, i) => new Date((Math.floor(end / DAY) - 366 + i) * DAY).toISOString().slice(0, 10));
   const coins = Object.fromEntries(Object.entries(from.markets.coins).map(([id, c]) => {
@@ -52,8 +55,10 @@ export async function portfolio({ local, sample }) {
   }));
   return {
     sample: from === SAMPLES,
+    trying: gecko.keyless && from !== SAMPLES,
     key: gecko.keyState(),
-    rows: parseList(list()).rows.map((r) => ({ ...r, coin: coins[n[r.ticker]?.id] ? n[r.ticker].id : null })),
+    // due: a coin that was only just added, so its price has not been asked for yet
+    rows: parseList(list()).rows.map((r) => { const id = n[r.ticker]?.id; return { ...r, coin: coins[id] ? id : null, due: !!id && !coins[id] && !(gecko.markets.asked ?? []).includes(id) }; }),
     coins, dates, logos: logos(Object.entries(coins).map(([id, c]) => ({ id, image: c.image }))),
     pricesAt: from.markets.at || null,
     nextUpdateAt: from === SAMPLES ? Date.now() + DAY : gecko.nextUpdateAt(),
@@ -105,7 +110,7 @@ const fromFile = (job) => async (...args) => {
     if (!sound(content)) return { error: WHY.other };
     await fill(content);
     await file.link(link);
-    return { coins: parseList(content.coins).rows.length, savedAt: content.savedAt };
+    return { coins: parseList(content.coins).rows.length, savedAt: content.savedAt, key: !!content.key };
   } catch (e) { return e.name === 'AbortError' ? { cancelled: true } : { error: WHY[e.kind] ?? 'The file could not be read.' }; }
 };
 const picked = (job) => async (...args) => { await ready; try { return { state: await job(...args) }; } catch (e) { return e.name === 'AbortError' ? { cancelled: true } : { error: 'The file could not be saved there. Try another folder.' }; } };

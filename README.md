@@ -8,13 +8,15 @@
 
 *Every price in these pictures is made up.*
 
+> **Only a tracker to play with.** Hodlfile has nothing to do with buying or selling coins, and it isn't financial advice. It's shared as it is, with no service or support. See the [disclaimer](DISCLAIMER.md).
+
 ## Get started
 
 1. Download `hodlfile.html` and open it.
-2. Press **Skip for now** to look around with made-up prices, or **Get my free key** to use real ones.
-3. For a key, always pick CoinGecko's **free Demo plan ($0)**. Paste the key into the box and press **Save key**.
+2. Press **Skip for now** to start straight away with real prices. It works without a key, but it's slower, because CoinGecko allows about 5 requests a minute.
+3. For daily use, press **Get my free key**. It's quicker and more reliable. Always pick CoinGecko's **free Demo plan ($0)**, then paste the key into the box and press **Save key**.
 4. It starts with 1 BTC, 1 ETH, 1 XRP and 1 SOL. Type your own balances in the **Units** column. Type **0** to remove a coin.
-5. Bought more, or want a new coin? Use the form under the table. It adds to what you already have.
+5. Bought more, or want a new coin? Use the form under the table. It adds to what you already have. Without a key, a new coin's price can take a minute or two to appear.
 
 ## What you get
 
@@ -38,7 +40,7 @@ The value graphs show what **today's** units would have been worth in the past. 
 |---|---|
 | Your coins and key | Encrypted in your own browser |
 | Your backup file | Wherever you choose to save it, encrypted with your password |
-| Sent to CoinGecko | Your key, the coins you hold and what you search for. Never how many you hold |
+| Sent to CoinGecko | Your key if you have one, the coins you hold and what you search for. Never how many you hold |
 | Sent to anyone else | Nothing. The page's own rules block every other address |
 
 There is no analytics, no tracking and no sign-up.
@@ -60,6 +62,8 @@ If the file was changed on another computer, Hodlfile tells you and never overwr
 ## Prices update once a day
 
 Prices update the first time you open the page, then not again for at least 24 hours, however often you refresh. That is about 2 calls a day, plus one per coin the first time. The free Demo plan allows 10,000 a month.
+
+If CoinGecko is busy and you have no key, the page shows made-up sample prices until it answers, and says so at the top.
 
 ## Good to know
 
@@ -84,7 +88,7 @@ node source/build.mjs
 | `prices.js` | Talks to CoinGecko, with the once-a-day limit |
 | `store.js`, `file.js` | Encrypted saving, in the browser and to your file |
 | `math.js`, `charts.js`, `more.js` | The sums and the graphs |
-| `samples.js` | The made-up prices |
+| `samples.js` | The made-up prices, for when CoinGecko is busy |
 
 <details>
 <summary>How the encryption works</summary>
@@ -103,6 +107,4 @@ Price data by [CoinGecko](https://www.coingecko.com). Hodlfile is not connected 
 
 Fonts: [Anybody](https://github.com/Etcetera-Type-Co/Anybody) and [Red Hat Text](https://github.com/RedHatOfficial/RedHatFont), under the [SIL Open Font License](source/fonts/OFL.txt).
 
-The code is under the [MIT licence](LICENSE).
-
-Hodlfile shows numbers. It isn't financial advice, and prices can be late or wrong.
+The code is under the [MIT licence](LICENSE). Please read the [disclaimer](DISCLAIMER.md) too: this is a tracker, it can't trade, and it isn't financial advice.
